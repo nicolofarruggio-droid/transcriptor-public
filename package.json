@@ -1,0 +1,40 @@
+{
+  "name": "transcriptor",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Real-time meeting assistant for business calls: live transcription with speaker labels, on-demand answers grounded in the session documents, automatic meeting summaries.",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "lint": "eslint .",
+    "test": "node --test \"test/unit/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\""
+  },
+  "optionalDependencies": {
+    "sherpa-onnx-node": "2.0.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.7.0",
+    "@xmldom/xmldom": "^0.8.15",
+    "dompurify": "^3.4.18",
+    "express": "^5.3.0",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
+    "mermaid": "^12.3.0",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
+    "ws": "^8.22.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "playwright": "1.63.0"
+  }
+}

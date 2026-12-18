@@ -1,0 +1,2406 @@
+<title>Transcriptor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: three panes on a soft ground (sessions · live transcript · session tools); side panes fold into drawers on narrow screens. */
+:root {
+  --bg: #eef0f5;
+  --surface: #ffffff;
+  --surface-2: #f2f4f8;
+  --surface-3: #e4e7ee;
+  --border: #dde1e9;
+  --fg: #141822;
+  --fg-2: #535c6c;
+  --fg-3: #858e9d;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eceefe;
+  --on-accent: #ffffff;
+  --rec: #d92d20;
+  --rec-soft: #fdecea;
+  --warn: #8a5a00;
+  --warn-soft: #fff4dc;
+  --ok: #067a57;
+  --answer-bg: #f6f7ff;
+  --answer-border: #d3d7fb;
+  --mark: #ffefb0;
+  --scrim: rgba(12, 14, 22, 0.42);
+  --shadow: 0 1px 2px rgba(17, 24, 39, 0.05), 0 2px 8px rgba(17, 24, 39, 0.05);
+  --shadow-lg: 0 14px 40px rgba(17, 24, 39, 0.2);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c0e13; --surface: #151820; --surface-2: #1b1f28; --surface-3: #252a35; --border: #29303c;
+    --fg: #e8eaf0; --fg-2: #a8afbd; --fg-3: #788192;
+    --accent: #8f96ff; --accent-hover: #a7acff; --accent-soft: #23264a; --on-accent: #0c0e13;
+    --rec: #f87171; --rec-soft: #3a1c1e; --warn: #f2c26b; --warn-soft: #33290f; --ok: #3ad29f;
+    --answer-bg: #181b2d; --answer-border: #353b6a; --mark: #5a4a12; --scrim: rgba(0, 0, 0, 0.55);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-lg: 0 14px 40px rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c0e13; --surface: #151820; --surface-2: #1b1f28; --surface-3: #252a35; --border: #29303c;
+  --fg: #e8eaf0; --fg-2: #a8afbd; --fg-3: #788192;
+  --accent: #8f96ff; --accent-hover: #a7acff; --accent-soft: #23264a; --on-accent: #0c0e13;
+  --rec: #f87171; --rec-soft: #3a1c1e; --warn: #f2c26b; --warn-soft: #33290f; --ok: #3ad29f;
+  --answer-bg: #181b2d; --answer-border: #353b6a; --mark: #5a4a12; --scrim: rgba(0, 0, 0, 0.55);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4); --shadow-lg: 0 14px 40px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14.5px/1.5 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { text-wrap: balance; }
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr) 340px;
+  gap: 12px;
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.pane { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); min-height: 0; display: flex; flex-direction: column; }
+
+/* sessions */
+.sessions { padding: 12px; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: -0.01em; padding: 2px 4px; }
+.brand-mark { width: 24px; height: 24px; border-radius: 7px; background: var(--accent); display: grid; place-items: center; flex: none; }
+.brand-mark span { width: 6px; height: 12px; border-radius: 3px; background: var(--on-accent); }
+.session-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px; }
+.session-item { display: flex; flex-direction: column; gap: 1px; text-align: left; width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 0; background: transparent; cursor: pointer; }
+.session-item:hover { background: var(--surface-2); }
+.session-item.active { background: var(--accent-soft); }
+.s-title { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-meta { font-size: 12px; color: var(--fg-3); }
+.plan-note { font-size: 12px; color: var(--fg-2); background: var(--surface-2); border-radius: var(--radius-sm); padding: 8px 10px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 13px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 13.5px; white-space: nowrap; transition: background .12s, border-color .12s, color .12s; }
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--fg-2); }
+.btn-ghost:hover { background: var(--surface-2); color: var(--fg); }
+.btn-danger { color: var(--rec); }
+.btn-danger:hover { background: var(--rec-soft); }
+.btn-small { padding: 4px 10px; font-size: 12.5px; }
+.btn-block { width: 100%; }
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-sm); border: 0; background: transparent; cursor: pointer; color: var(--fg-2); font-size: 16px; }
+.icon-btn:hover { background: var(--surface-2); color: var(--fg); }
+:is(.btn, .icon-btn, .tab, .find-btn, .speaker-pill, .spk-chip, .lang-chip, .session-item, .chip):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.input, .select { width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); outline: none; }
+.input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea.input { resize: vertical; min-height: 56px; }
+
+/* main */
+.main { position: relative; overflow: hidden; }
+.topbar { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.topline { display: flex; align-items: center; gap: 10px; }
+.title-input { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; border: 1px solid transparent; background: transparent; border-radius: 6px; padding: 2px 6px; margin-left: -6px; text-overflow: ellipsis; }
+.title-input:hover:not(:disabled) { border-color: var(--border); }
+.title-input:focus { border-color: var(--accent); outline: none; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.group-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); margin-right: 2px; }
+.lang-chip, .spk-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.lang-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.spk-chip { --spk: #64748b; }
+.spk-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--spk); }
+.spk-chip kbd { font: 500 10.5px var(--mono); color: var(--fg-3); }
+.spk-chip.active { border-color: var(--spk); background: color-mix(in srgb, var(--spk) 14%, var(--surface)); }
+.rec-btn { margin-left: auto; min-width: 118px; }
+.rec-btn .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.rec-btn.listening { background: var(--rec); border-color: var(--rec); color: #fff; }
+.rec-btn.listening .rec-dot { border-radius: 2px; }
+.rec-status { font-size: 12.5px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.rec-status.live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rec); margin-right: 6px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+.banners { display: flex; flex-direction: column; gap: 6px; padding: 0 14px; }
+.banners:not(:empty) { padding-top: 10px; }
+.banner { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn); font-size: 13.5px; }
+.banner.error { background: var(--rec-soft); color: var(--rec); }
+.banner .grow { flex: 1; min-width: 0; }
+
+.transcript { flex: 1; overflow-y: auto; padding: 16px 14px 24px; }
+.turns { list-style: none; margin: 0 auto; padding: 0; max-width: 880px; display: flex; flex-direction: column; gap: 10px; }
+.turn { display: flex; flex-direction: column; gap: 8px; }
+.block { --spk: #64748b; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--spk); border-radius: var(--radius-sm); padding: 9px 12px 10px 13px; box-shadow: var(--shadow); }
+.block.is-me { background: var(--surface-2); }
+.block-main { min-width: 0; }
+.block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; flex-wrap: wrap; }
+.speaker-pill { border: 0; cursor: pointer; border-radius: 999px; padding: 1px 9px 1px 8px; font-size: 12.5px; font-weight: 700; color: var(--spk); background: color-mix(in srgb, var(--spk) 13%, transparent); }
+.speaker-pill::after { content: " ▾"; font-size: 9px; opacity: .7; }
+:root:not([data-theme="light"]) .speaker-pill { color: var(--spk); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .speaker-pill { color: color-mix(in srgb, var(--spk) 62%, white); } }
+:root[data-theme="dark"] .speaker-pill { color: color-mix(in srgb, var(--spk) 62%, white); }
+.block-time { font: 500 11.5px var(--mono); color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.block-tag { font-size: 11px; color: var(--fg-3); }
+.block-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.55; }
+.block-text .pending { color: var(--fg-3); }
+.block-edit { display: flex; flex-direction: column; gap: 6px; }
+.block-edit .row { display: flex; gap: 6px; justify-content: flex-end; }
+.find-btn { align-self: center; border: 1px solid var(--answer-border); background: var(--answer-bg); color: var(--accent); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.find-btn:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.find-btn.is-question { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.find-btn.is-question:hover { background: var(--accent-hover); }
+.find-btn:disabled { opacity: .55; cursor: default; }
+.turn.cont { margin-top: -10px; }
+.turn.cont .block { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 2px; box-shadow: none; }
+.turn.cont .block-head { display: none; }
+.block:not(.turn-end) { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 2px; }
+.block.pending .speaker-pill { opacity: .55; }
+.switch-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
+.switch-row input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.live-row { max-width: 880px; margin: 10px auto 0; padding: 8px 13px; border-radius: var(--radius-sm); border: 1px dashed var(--border); color: var(--fg-3); font-size: 15px; }
+.live-row b { font-size: 12.5px; margin-right: 8px; }
+
+.empty { max-width: 560px; margin: 6vh auto 0; color: var(--fg-2); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.empty h2 { color: var(--fg); font-size: 19px; margin: 0; letter-spacing: -0.01em; }
+.empty p { margin: 0; }
+.empty ul { margin: 0; padding-left: 18px; font-size: 13.5px; display: flex; flex-direction: column; gap: 4px; }
+.jump-btn { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); border: 0; border-radius: 999px; padding: 7px 15px; background: var(--fg); color: var(--bg); font-weight: 600; font-size: 12.5px; cursor: pointer; box-shadow: var(--shadow-lg); }
+
+.composer { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--border); }
+.composer .input { flex: 1; min-width: 0; }
+
+/* answers */
+.answer { margin-left: 20px; border: 1px solid var(--answer-border); background: var(--answer-bg); border-radius: var(--radius-sm); padding: 9px 13px 11px; }
+.answer-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; min-height: 24px; flex-wrap: wrap; }
+.answer-title { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.answer-status { font-size: 12.5px; color: var(--fg-2); flex: 1; min-width: 0; }
+.spinner { display: inline-block; width: 11px; height: 11px; margin-right: 6px; vertical-align: -1px; border: 2px solid var(--answer-border); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.answer-actions { display: flex; gap: 2px; margin-left: auto; }
+.answer-actions button { border: 0; background: transparent; color: var(--fg-2); padding: 3px 8px; border-radius: 6px; font-size: 12.5px; cursor: pointer; }
+.answer-actions button:hover { background: var(--surface); color: var(--fg); }
+.answer-body { font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.answer-body > :first-child { margin-top: 0; }
+.answer-body > :last-child { margin-bottom: 0; }
+.answer-body p { margin: 0 0 8px; }
+.answer-body ul, .answer-body ol { margin: 4px 0 8px; padding-left: 20px; }
+.answer-body h3, .answer-body h4 { font-size: 14.5px; margin: 10px 0 4px; }
+.answer-body code { background: var(--surface-2); padding: 1px 4px; border-radius: 4px; font-family: var(--mono); font-size: .9em; }
+.answer-body pre { background: var(--surface-2); padding: 8px 10px; border-radius: 6px; overflow-x: auto; }
+.answer-body blockquote { margin: 6px 0; padding-left: 10px; border-left: 3px solid var(--answer-border); color: var(--fg-2); }
+.answer-body a { color: var(--accent); }
+.answer-body mark.placeholder { background: var(--mark); color: inherit; padding: 0 3px; border-radius: 3px; }
+.answer-body .cursor { display: inline-block; width: 7px; height: 15px; background: var(--accent); vertical-align: -2px; margin-left: 2px; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.answer-error { color: var(--rec); font-size: 13.5px; margin: 4px 0 0; }
+/* The suggested reply: large and calm, easy to read at a glance. */
+.answer-say { font-size: 17px; line-height: 1.62; color: var(--fg); max-width: 72ch; }
+.answer-say p { margin: 0 0 10px; }
+.answer-more { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--answer-border); }
+.answer-more > summary { cursor: pointer; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); padding: 2px 0; }
+.answer-more > summary:hover { color: var(--fg); }
+.answer-more .answer-body { font-size: 14px; color: var(--fg-2); margin-top: 6px; }
+.answer-more .answer-body strong { color: var(--fg); }
+
+/* side panel */
+.panel { overflow: hidden; }
+.tabs { display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tab { border: 0; background: transparent; padding: 7px 9px 9px; font-size: 13px; font-weight: 600; color: var(--fg-2); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--fg); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+.hint { font-size: 12.5px; color: var(--fg-2); margin: 0; }
+.eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-3); font-weight: 700; }
+.ctx-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ctx-topic { margin: 2px 0 0; font-size: 18px; line-height: 1.3; letter-spacing: -0.01em; }
+.ctx-section h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-3); margin: 0 0 5px; }
+.ctx-section p, .ctx-section ul { margin: 0; font-size: 13.5px; }
+.ctx-section ul { padding-left: 18px; }
+.ctx-section li { margin: 3px 0; }
+.ctx-error { font-size: 12.5px; color: var(--rec); margin: 0; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.speaker-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.speaker-row input[type="color"] { width: 26px; height: 26px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.speaker-sub { grid-column: 2; display: flex; gap: 12px; align-items: center; font-size: 12.5px; color: var(--fg-2); flex-wrap: wrap; }
+.speaker-sub label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.speaker-sub .select { width: auto; font-size: 12px; padding: 3px 6px; }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px; text-align: center; border: 1.5px dashed var(--border); border-radius: var(--radius-sm); cursor: pointer; color: var(--fg-2); font-size: 12.5px; }
+.dropzone strong { color: var(--fg); font-size: 13.5px; }
+.dropzone.drag, .dropzone:hover { border-color: var(--accent); background: var(--accent-soft); }
+.dropzone input { display: none; }
+.paste-box { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; }
+.paste-box summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
+.paste-box[open] { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; }
+.doc-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.doc-icon { font: 600 10.5px var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 5px; padding: 3px 5px; min-width: 40px; text-align: center; }
+.doc-main { flex: 1; min-width: 0; }
+.doc-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; max-width: 100%; }
+.doc-name:hover { color: var(--accent); }
+.doc-meta { font-size: 12px; color: var(--fg-3); }
+.doc-item.busy { opacity: .6; }
+.field { display: flex; flex-direction: column; gap: 6px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.field legend, .label { font-size: 12.5px; font-weight: 700; padding: 0; margin-bottom: 4px; }
+.label { margin-bottom: 0; }
+.optional { font-weight: 400; color: var(--fg-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); cursor: pointer; font-size: 13.5px; user-select: none; background: var(--surface); position: relative; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+.segmented { display: inline-flex; align-self: flex-start; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; flex-wrap: wrap; }
+.segmented button { border: 0; background: var(--surface); padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--fg-2); }
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.option-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* dialogs, menus, toast */
+.modal { border: 0; padding: 0; background: transparent; width: min(520px, calc(100vw - 32px)); color: var(--fg); }
+.modal.wide { width: min(820px, calc(100vw - 32px)); }
+.modal::backdrop { background: var(--scrim); }
+.modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow-lg); }
+.modal-card h2 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.form-error { color: var(--rec); font-size: 13px; margin: 0; }
+.doc-preview { max-height: 58vh; overflow: auto; white-space: pre-wrap; background: var(--surface-2); padding: 12px; border-radius: var(--radius-sm); font: 12.5px/1.5 var(--mono); margin: 0; }
+.popover { position: fixed; z-index: 50; min-width: 230px; max-width: 290px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.pop-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--fg-3); padding: 6px 8px 3px; font-weight: 700; }
+.pop-item { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; text-align: left; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13.5px; }
+.pop-item:hover { background: var(--surface-2); }
+.pop-item.current { font-weight: 700; }
+.pop-item .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.pop-rename { display: flex; gap: 6px; padding: 2px 4px 8px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.pop-rename .input { padding: 5px 8px; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 13.5px; box-shadow: var(--shadow-lg); max-width: calc(100vw - 32px); }
+.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 30; }
+.only-narrow, .only-mid { display: none; }
+
+@media (max-width: 1180px) {
+  .app { grid-template-columns: 220px minmax(0, 1fr); }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 92vw); z-index: 40; border-radius: 0; transform: translateX(105%); transition: transform .2s ease; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .panel.open { transform: none; }
+  .only-mid { display: inline-grid; }
+}
+@media (max-width: 820px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sessions { position: fixed; top: 0; left: 0; bottom: 0; width: min(270px, 86vw); z-index: 40; border-radius: 0; transform: translateX(-105%); transition: transform .2s ease; padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-left: calc(12px + env(safe-area-inset-left, 0px)); }
+  .sessions.open { transform: none; }
+  .only-narrow { display: inline-grid; }
+  .block { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .find-btn { justify-self: start; }
+  .answer { margin-left: 8px; }
+  .rec-btn { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="app" id="app">
+  <aside class="pane sessions" id="sessionsPane" aria-label="Sessions">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><span></span></span>Transcriptor</div>
+    <button class="btn btn-primary btn-block" id="newSessionBtn" type="button">+ New session</button>
+    <nav class="session-list" id="sessionList"></nav>
+    <p class="plan-note">Transcription and answers use your Claude account: no API keys, no extra cost.</p>
+  </aside>
+
+  <main class="pane main" id="mainPane">
+    <header class="topbar">
+      <div class="topline">
+        <button class="icon-btn only-narrow" id="sessionsToggle" type="button" aria-label="Show the sessions">☰</button>
+        <input class="title-input" id="titleInput" type="text" maxlength="120" aria-label="Session title" disabled>
+        <button class="icon-btn only-mid" id="panelToggle" type="button" aria-label="Show context, speakers and documents">☷</button>
+      </div>
+      <div class="controls">
+        <div class="group" id="langGroup" aria-label="Transcription language"></div>
+        <div class="group" id="speakerGroup" aria-label="Who is speaking"></div>
+        <span class="rec-status" id="recStatus" aria-live="polite"></span>
+        <button class="btn btn-primary rec-btn" id="recBtn" type="button" disabled><span class="rec-dot" aria-hidden="true"></span><span id="recLabel">Start</span></button>
+      </div>
+    </header>
+    <div class="banners" id="banners" aria-live="polite"></div>
+    <section class="transcript" id="transcript" aria-label="Transcript">
+      <ol class="turns" id="turns"></ol>
+      <div class="live-row" id="liveRow" hidden></div>
+      <div class="empty" id="emptyState"></div>
+    </section>
+    <button class="jump-btn" id="jumpBtn" type="button" hidden>↓ Back to live</button>
+    <form class="composer" id="composer">
+      <input class="input" id="composerInput" type="text" placeholder="Type a sentence or a question (it goes to whoever is speaking)…" aria-label="Add a typed turn" disabled>
+      <button class="btn" type="submit" id="composerBtn" disabled>Add</button>
+    </form>
+  </main>
+
+  <aside class="pane panel" id="panel" aria-label="Session tools">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="context" type="button">Context</button>
+      <button class="tab" role="tab" data-tab="speakers" type="button">Speakers</button>
+      <button class="tab" role="tab" data-tab="documents" type="button">Documents</button>
+      <button class="tab" role="tab" data-tab="options" type="button">Options</button>
+    </div>
+    <div class="tab-body" data-body="context">
+      <div class="ctx-head">
+        <div><div class="eyebrow">Current topic</div><h2 class="ctx-topic" id="ctxTopic">—</h2></div>
+        <button class="btn btn-small" id="ctxBtn" type="button">Refresh</button>
+      </div>
+      <div id="ctxBody" style="display:flex;flex-direction:column;gap:14px"></div>
+    </div>
+    <div class="tab-body" data-body="speakers" hidden>
+      <p class="hint">Claude Haiku 5.5 works out who is speaking by reading the conversation, because dictation cannot tell voices apart. If it gets it wrong, click the name on a turn to fix it: manual corrections are kept. With the buttons at the top or the keys 1–9 you can also say who is about to speak.</p>
+      <button class="btn" id="attributeBtn" type="button">Recognise again</button>
+      <ul class="list" id="speakerList"></ul>
+      <button class="btn btn-small" id="addSpeakerBtn" type="button">+ Add speaker</button>
+    </div>
+    <div class="tab-body" data-body="documents" hidden>
+      <p class="hint">Upload agendas, proposals, notes or other material: Claude uses them to find answers.</p>
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,.csv,.tsv,.json,.xml,.srt,.vtt">
+        <strong>Drop files here</strong>
+        <span>or click to choose them · PDF, DOCX, TXT, MD, HTML, CSV</span>
+      </label>
+      <details class="paste-box" id="pasteBox">
+        <summary>Paste some text</summary>
+        <input class="input" id="noteTitle" type="text" placeholder="Title (e.g. Notes on the client)" maxlength="200">
+        <textarea class="input" id="noteText" rows="6" placeholder="Paste text, notes, a project brief here…"></textarea>
+        <button class="btn btn-small btn-primary" id="addNoteBtn" type="button">Add text</button>
+      </details>
+      <ul class="list" id="docList"></ul>
+      <p class="hint" id="docInfo"></p>
+    </div>
+    <div class="tab-body" data-body="options" hidden>
+      <fieldset class="field">
+        <legend>Conversation languages</legend>
+        <div class="chips" id="optLanguages"></div>
+        <p class="hint">Transcription listens to one language at a time: switch between them with the buttons at the top.</p>
+      </fieldset>
+      <label class="field">
+        <span class="label">Language of the extra context and briefing</span>
+        <select class="select" id="optAnswerLanguage"></select>
+        <span class="hint">The suggested reply is always in the language of the conversation.</span>
+      </label>
+      <fieldset class="field">
+        <legend>Answers</legend>
+        <div class="segmented" id="optMode">
+          <button type="button" data-mode="fast">Fast</button>
+          <button type="button" data-mode="balanced">Balanced</button>
+          <button type="button" data-mode="deep">Deep</button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+      </fieldset>
+      <label class="field">
+        <span class="label">Instructions for Claude</span>
+        <textarea class="input" id="optInstructions" rows="5" placeholder="E.g. I am Acme’s account manager presenting the proposal to the client. Keep answers concise."></textarea>
+      </label>
+      <label class="switch-row">
+        <input type="checkbox" id="optLive">
+        <span>Continuous analysis with Claude Haiku 5.5: works out who is speaking and updates the context while you listen</span>
+      </label>
+      <p class="hint">Answers are written by Claude Opus 5.5. This version does not search the web: Claude answers from your documents, the conversation and its own knowledge.</p>
+      <div class="option-actions">
+        <button class="btn btn-small" id="exportBtn" type="button">Export (.md)</button>
+        <button class="btn btn-small btn-danger" id="deleteSessionBtn" type="button">Delete session</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<dialog class="modal" id="newDialog">
+  <form class="modal-card" id="newForm">
+    <h2>New session</h2>
+    <label class="field">
+      <span class="label">Title</span>
+      <input class="input" id="newTitle" name="title" type="text" maxlength="120" placeholder="E.g. Acme call – Project review">
+    </label>
+    <fieldset class="field">
+      <legend>Languages that will be spoken</legend>
+      <div class="chips" id="newLanguages"></div>
+      <p class="hint">Transcription listens only to these languages, one at a time: a single language is more accurate.</p>
+    </fieldset>
+    <label class="field">
+      <span class="label">Instructions for Claude <span class="optional">(optional)</span></span>
+      <textarea class="input" id="newInstructions" name="instructions" rows="3" placeholder="E.g. I am presenting the project. Keep answers short."></textarea>
+    </label>
+    <p class="form-error" id="newError" hidden></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Create session</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="modal" id="confirmDialog">
+  <div class="modal-card">
+    <h2 id="confirmTitle"></h2>
+    <p class="hint" id="confirmText"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" id="confirmNo">Cancel</button>
+      <button class="btn btn-primary" type="button" id="confirmYes">Confirm</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="modal wide" id="docDialog">
+  <div class="modal-card">
+    <h2 id="docDialogTitle"></h2>
+    <pre class="doc-preview" id="docDialogText"></pre>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close>Close</button></div>
+  </div>
+</dialog>
+
+<div class="popover" id="blockMenu" hidden role="menu"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // -------------------------------------------------------------------------
+  // Constants
+  // -------------------------------------------------------------------------
+  const LANGS = [
+    { code: 'it', label: 'Italian', en: 'Italian' },
+    { code: 'en', label: 'English', en: 'English' },
+    { code: 'fr', label: 'French', en: 'French' },
+    { code: 'es', label: 'Spanish', en: 'Spanish' },
+    { code: 'de', label: 'German', en: 'German' },
+  ];
+  const LANG = Object.fromEntries(LANGS.map((l) => [l.code, l]));
+  const COLORS = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#65a30d', '#c026d3'];
+  const TURN_GAP_MS = 2500; // phrases of one speaker closer than this form one turn
+  const CHUNK_SIZE = 40; // transcript blocks per stored document
+  const DOC_PART_CHARS = 80000; // document text per stored part (stays under 256 KiB)
+  const DOCS_FULL_CHARS = 120000; // documents up to this size go to Claude in full
+  const DOCS_EXCERPT_CHARS = 90000; // otherwise the most relevant excerpts
+  const TRANSCRIPT_MAX_CHARS = 60000;
+  const PROMPT_MAX_BYTES = 250000; // the platform accepts 256 KiB per call
+  const ANSWER_MODEL = 'claude-opus-5-5'; // writes the answers
+  const LIVE_MODEL = 'claude-haiku-5-5'; // follows the conversation: who speaks, briefing
+  const MODES = {
+    fast: { opts: { model: ANSWER_MODEL, modelTier: 'complex', effort: 'low' }, hint: 'Claude Opus 5.5 with brief reasoning: the fastest, suited to live calls.' },
+    balanced: { opts: { model: ANSWER_MODEL, modelTier: 'complex', effort: 'medium' }, hint: 'Claude Opus 5.5 with more reasoning: a few seconds longer.' },
+    deep: { opts: { model: ANSWER_MODEL, modelTier: 'complex', effort: 'high' }, hint: 'Claude Opus 5.5 at maximum accuracy: it can take up to a minute.' },
+  };
+  const LIVE_EVERY_MS = 8000; // the speakers of new phrases are settled within seconds
+  const LIVE_BRIEFING_MS = 25000; // the briefing follows the conversation
+  const LIVE_WINDOW = 40; // recent phrases sent to the live analysis
+  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const MAMMOTH = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+
+  // -------------------------------------------------------------------------
+  // Small helpers
+  // -------------------------------------------------------------------------
+  const $ = (sel) => document.querySelector(sel);
+  function el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (value === undefined || value === null || value === false) continue;
+      if (key === 'class') node.className = value;
+      else if (key === 'dataset') Object.assign(node.dataset, value);
+      else if (key === 'style') node.style.cssText = value;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else if (value === true) node.setAttribute(key, '');
+      else node.setAttribute(key, value);
+    }
+    for (const child of children.flat()) {
+      if (child === null || child === undefined || child === false) continue;
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+  const newId = (p) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const fmtTime = (ts) => (ts ? new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
+  const fmtDate = (ts) => new Date(ts).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const bytes = (s) => new TextEncoder().encode(s).length;
+  const clip = (s, n) => (s.length > n ? `${s.slice(0, n)}…` : s);
+  function store(key, value) {
+    try {
+      if (value === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, value);
+    } catch {
+      return null;
+    }
+    return undefined;
+  }
+  let toastTimer;
+  function toast(message) {
+    const node = $('#toast');
+    node.textContent = message;
+    node.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { node.hidden = true; }, 3200);
+  }
+  function askConfirm(title, text, yes = 'Confirm') {
+    const dialog = $('#confirmDialog');
+    $('#confirmTitle').textContent = title;
+    $('#confirmText').textContent = text;
+    $('#confirmYes').textContent = yes;
+    dialog.showModal();
+    return new Promise((resolve) => {
+      const done = (value) => {
+        dialog.close();
+        $('#confirmYes').onclick = null;
+        $('#confirmNo').onclick = null;
+        resolve(value);
+      };
+      $('#confirmYes').onclick = () => done(true);
+      $('#confirmNo').onclick = () => done(false);
+      dialog.oncancel = () => done(false);
+    });
+  }
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) return resolve();
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('library not loaded'));
+      document.head.append(s);
+    });
+  }
+
+  // Minimal, safe Markdown: escape first, then a small subset of syntax.
+  function escapeHtml(t) {
+    return t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  }
+  function inline(text) {
+    const codes = [];
+    let out = text.replace(/`([^`\n]+)`/g, (_m, code) => { codes.push(code); return `\u0000${codes.length - 1}\u0000`; });
+    out = out
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>')
+      .replace(/\[([^\]\n]{2,80})\](?![(<])/g, '<mark class="placeholder">[$1]</mark>');
+    return out.replace(/\u0000(\d+)\u0000/g, (_m, i) => `<code>${codes[Number(i)]}</code>`);
+  }
+  function renderMarkdown(source) {
+    const lines = escapeHtml(String(source || '')).split('\n');
+    const html = [];
+    let list = null;
+    let para = [];
+    let inCode = false;
+    let code = [];
+    const flush = () => { if (para.length) html.push(`<p>${inline(para.join('<br>'))}</p>`); para = []; };
+    const closeList = () => { if (list) html.push(`</${list}>`); list = null; };
+    for (const raw of lines) {
+      const line = raw.replace(/\s+$/, '');
+      if (/^```/.test(line.trim())) {
+        if (inCode) { html.push(`<pre><code>${code.join('\n')}</code></pre>`); code = []; inCode = false; } else { flush(); closeList(); inCode = true; }
+        continue;
+      }
+      if (inCode) { code.push(raw); continue; }
+      if (!line.trim()) { flush(); closeList(); continue; }
+      const h = line.match(/^(#{1,6})\s+(.*)$/);
+      if (h) { flush(); closeList(); const lv = Math.min(4, h[1].length + 2); html.push(`<h${lv}>${inline(h[2])}</h${lv}>`); continue; }
+      const b = line.match(/^\s*[-*•]\s+(.*)$/);
+      const n = line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (b || n) {
+        flush();
+        const type = b ? 'ul' : 'ol';
+        if (list !== type) { closeList(); html.push(`<${type}>`); list = type; }
+        html.push(`<li>${inline((b || n)[1])}</li>`);
+        continue;
+      }
+      const q = line.match(/^&gt;\s?(.*)$/);
+      if (q) { flush(); closeList(); html.push(`<blockquote>${inline(q[1])}</blockquote>`); continue; }
+      closeList();
+      para.push(line.trim());
+    }
+    if (inCode) html.push(`<pre><code>${code.join('\n')}</code></pre>`);
+    flush();
+    closeList();
+    return html.join('');
+  }
+
+  // An answer is the suggested reply, a line "===CONTEXT===", then more context.
+  // While it streams, a separator still being written is kept out of view.
+  const SPLIT_LINE = /(?:^|\n)[ \t]*={3,}[ \t]*\p{L}[\p{L} ]{0,24}={3,}[ \t]*(?:\n|$)/u;
+  const PARTIAL_SPLIT = /(?:^|\n)[ \t]*=+[ \t]*[\p{L} ]{0,24}=*[ \t]*$/u;
+  function splitAnswer(text = '') {
+    const m = SPLIT_LINE.exec(text);
+    if (m) return { say: text.slice(0, m.index).trim(), more: text.slice(m.index + m[0].length).trim() };
+    const tail = PARTIAL_SPLIT.exec(text);
+    return { say: (tail ? text.slice(0, tail.index) : text).trim(), more: '' };
+  }
+
+  // Keyword ranking (BM25) to pick document excerpts when they are too long.
+  const STOP = new Set('a ad al alla allo ai agli alle anche che chi ci come con da dal dalla dei del della delle di e ed gli ha i il in la le lo ma mi ne nel nella non o per più se si sono su tra un una uno the and are as at be but by for from has have i if in is it of on or that this to was we what with you your au aux avec ce dans de des du elle en est et il je la le les leur mais ne nous on ou par pas pour que qui sur un une vous al como con de del el en es la las lo los no para por que se su un una y aber als auch auf aus bei das dass dem den der des die du ein eine er es für ich im in ist mit nicht oder sie und von zu'.split(' '));
+  const tokenize = (t) => String(t).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 && !STOP.has(w));
+  function chunkText(text, size = 1200, overlap = 150) {
+    const chunks = [];
+    let start = 0;
+    while (start < text.length) {
+      let end = Math.min(text.length, start + size);
+      if (end < text.length) {
+        const win = text.slice(start + size / 2, end);
+        const br = Math.max(win.lastIndexOf('\n\n'), win.lastIndexOf('. '), win.lastIndexOf('\n'));
+        if (br > 0) end = start + size / 2 + br + 1;
+      }
+      chunks.push({ start, end });
+      if (end >= text.length) break;
+      start = Math.max(end - overlap, start + 1);
+    }
+    return chunks;
+  }
+  function selectExcerpts(docs, query, budget) {
+    const items = [];
+    for (const doc of docs) for (const c of chunkText(doc.text)) items.push({ doc, c, terms: tokenize(doc.text.slice(c.start, c.end)) });
+    if (!items.length) return [];
+    const q = [...new Set(tokenize(query))];
+    const df = new Map();
+    for (const it of items) for (const t of new Set(it.terms)) df.set(t, (df.get(t) || 0) + 1);
+    const avg = items.reduce((s, it) => s + it.terms.length, 0) / items.length || 1;
+    for (const it of items) {
+      const tf = new Map();
+      for (const t of it.terms) tf.set(t, (tf.get(t) || 0) + 1);
+      let score = it.c.start === 0 ? 0.5 : 0;
+      for (const t of q) {
+        const f = tf.get(t);
+        if (!f) continue;
+        const nq = df.get(t) || 0;
+        score += Math.log(1 + (items.length - nq + 0.5) / (nq + 0.5)) * ((f * 2.2) / (f + 1.2 * (0.25 + (0.75 * it.terms.length) / avg)));
+      }
+      it.score = score;
+    }
+    const chosen = [];
+    let used = 0;
+    for (const it of [...items].sort((a, b) => b.score - a.score)) {
+      const len = it.c.end - it.c.start;
+      if (used + len > budget) continue;
+      chosen.push(it);
+      used += len;
+    }
+    return docs
+      .map((doc) => {
+        const ranges = chosen.filter((it) => it.doc === doc).map((it) => it.c).sort((a, b) => a.start - b.start);
+        const merged = [];
+        for (const r of ranges) {
+          const last = merged[merged.length - 1];
+          if (last && r.start <= last.end) last.end = Math.max(last.end, r.end);
+          else merged.push({ ...r });
+        }
+        return { ...doc, text: merged.map((r) => doc.text.slice(r.start, r.end).trim()).join('\n[…]\n') };
+      })
+      .filter((d) => d.text);
+  }
+
+  // -------------------------------------------------------------------------
+  // Platform capabilities and storage
+  // -------------------------------------------------------------------------
+  const caps = { db: null, user: null, dictation: null, sample: null, downloads: null, permissions: null };
+  let uid = null;
+  const writers = new Map(); // path -> {ref, data, timer, running}
+
+  function persistent() {
+    return Boolean(caps.db && uid);
+  }
+  const base = () => `data/users/${uid}`;
+  const sessionRef = (sid) => caps.db.collection(base()).doc(sid);
+  const chunkRef = (sid, k) => sessionRef(sid).collection('chunks').doc(`c${k}`);
+  const answerRef = (sid, bid) => sessionRef(sid).collection('answers').doc(bid);
+  const docPartRef = (sid, did, i) => sessionRef(sid).collection('docs').doc(`${did}_${i}`);
+
+  const DB_CODES = ['invalid_argument', 'resource_exhausted', 'quota_exceeded', 'unavailable', 'revoked', 'not_granted', 'capability_disabled', 'capability_removed', 'transform_error'];
+  const isDbError = (err) => Boolean(err && DB_CODES.includes(err.code));
+  function dbProblem(err) {
+    const code = err?.code;
+    if (code === 'quota_exceeded') showError('Storage space is full: delete some old sessions.');
+    else if (code === 'revoked' || code === 'not_granted') showError('Saving is no longer available in this view. Reload the page.');
+    else showError(`Saving failed (${code || 'error'}). Your changes remain on this page.`);
+  }
+
+  // One write at a time per document, coalescing bursts into the latest state.
+  function scheduleWrite(ref, getData, delay = 1200) {
+    if (!persistent()) return;
+    let w = writers.get(ref.path);
+    if (!w) {
+      w = { ref, data: null, timer: null, running: null };
+      writers.set(ref.path, w);
+    }
+    w.data = getData;
+    clearTimeout(w.timer);
+    w.timer = setTimeout(() => { flushWrite(w); }, delay);
+  }
+  async function flushWrite(w) {
+    clearTimeout(w.timer);
+    w.timer = null;
+    while (w.running) await w.running;
+    if (!w.data) return;
+    const data = w.data();
+    w.data = null;
+    w.running = w.ref.set(data).catch(async (err) => {
+      if (err?.code === 'unavailable') {
+        await new Promise((r) => setTimeout(r, 800 + Math.random() * 800));
+        return w.ref.set(data).catch(dbProblem);
+      }
+      dbProblem(err);
+      return undefined;
+    }).finally(() => { w.running = null; });
+    await w.running;
+  }
+  async function flushAll() {
+    for (const w of writers.values()) if (w.data || w.running) await flushWrite(w);
+  }
+  async function removeDoc(ref) {
+    if (!persistent()) return;
+    const w = writers.get(ref.path);
+    if (w) {
+      w.data = null;
+      clearTimeout(w.timer);
+      while (w.running) await w.running;
+      writers.delete(ref.path);
+    }
+    await ref.delete().catch((err) => (err?.code === 'unavailable' ? ref.delete() : Promise.reject(err)));
+  }
+  function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((_r, reject) => setTimeout(() => reject({ code: 'timeout' }), ms))]);
+  }
+
+  // -------------------------------------------------------------------------
+  // State
+  // -------------------------------------------------------------------------
+  const S = {
+    sessions: [],
+    session: null,
+    blocks: [],
+    answers: {},
+    docText: {},
+    docsLoaded: false,
+    forceSpeaker: null, // speaker chosen with a chip or key for the next phrase
+    partial: '',
+    phraseStartedAt: 0,
+    lastFinalAt: 0,
+    dict: 'idle',
+    lang: null,
+    streams: new Map(),
+    autoScroll: true,
+    errors: [],
+    notes: [],
+    tab: store('tab') || 'context',
+    ready: false,
+  };
+  const blockEls = new Map();
+
+  const speakerById = (id) => S.session?.speakers.find((s) => s.id === id) || null;
+  const listening = () => S.dict !== 'idle';
+
+  function sessionDoc(s) {
+    return {
+      kind: 'session',
+      v: 1,
+      title: s.title,
+      languages: s.languages,
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt,
+      settings: s.settings,
+      speakers: s.speakers,
+      currentSpeakerId: s.currentSpeakerId,
+      context: s.context || null,
+      docs: s.docs,
+      blockCount: s.id === S.session?.id ? S.blocks.length : s.blockCount || 0,
+    };
+  }
+  function saveSession(delay) {
+    const s = S.session;
+    if (!s) return;
+    s.updatedAt = Date.now();
+    scheduleWrite(sessionRef(s.id), () => sessionDoc(s), delay);
+    const entry = S.sessions.find((x) => x.id === s.id);
+    if (entry && entry !== s) Object.assign(entry, { title: s.title, languages: s.languages, updatedAt: s.updatedAt });
+  }
+  function saveChunkOf(block) {
+    const s = S.session;
+    const i = S.blocks.indexOf(block);
+    if (!s || i < 0) return;
+    const k = Math.floor(i / CHUNK_SIZE);
+    const sid = s.id;
+    const blocks = S.blocks;
+    scheduleWrite(chunkRef(sid, k), () => ({ k, blocks: blocks.slice(k * CHUNK_SIZE, (k + 1) * CHUNK_SIZE) }), 1500);
+  }
+  function saveAllChunks() {
+    const n = Math.ceil(S.blocks.length / CHUNK_SIZE);
+    for (let k = 0; k < n; k += 1) saveChunkOf(S.blocks[k * CHUNK_SIZE]);
+  }
+
+  // -------------------------------------------------------------------------
+  // Sessions
+  // -------------------------------------------------------------------------
+  async function loadSessions() {
+    if (!persistent()) return;
+    try {
+      const snap = await withTimeout(caps.db.collection(base()).get(), 10000);
+      S.sessions = snap.docs
+        .filter((d) => d.exists && d.data()?.kind === 'session')
+        .map((d) => normalizeSession({ id: d.id, ...d.data() }))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+    } catch (err) {
+      showError(err?.code === 'timeout' ? 'The saved data is not responding yet: try again shortly.' : 'Cannot read the saved sessions.');
+    }
+  }
+  function normalizeSession(s) {
+    s.settings = { answerLanguage: 'auto', answerMode: 'fast', instructions: '', liveAnalysis: true, ...(s.settings || {}) };
+    s.languages = s.languages?.length ? s.languages : ['it'];
+    s.speakers ||= [];
+    s.docs ||= [];
+    s.updatedAt ||= s.createdAt || Date.now();
+    return s;
+  }
+
+  function renderSessionList() {
+    const list = $('#sessionList');
+    list.replaceChildren(
+      ...S.sessions.map((s) =>
+        el('button', { class: `session-item${S.session?.id === s.id ? ' active' : ''}`, type: 'button', onclick: () => openSession(s.id) },
+          el('span', { class: 's-title' }, s.title),
+          el('span', { class: 's-meta' }, `${fmtDate(s.updatedAt)} · ${s.languages.map((l) => l.toUpperCase()).join(' · ')}`),
+        ),
+      ),
+    );
+    if (!S.sessions.length) list.append(el('p', { class: 'hint', style: 'padding:6px 8px' }, 'No sessions: create one to get started.'));
+  }
+
+  function langChips(container, selected, disabled = false) {
+    container.replaceChildren(
+      ...LANGS.map((l) =>
+        el('label', { class: 'chip' },
+          el('input', { type: 'checkbox', value: l.code, checked: selected.includes(l.code), disabled }),
+          l.label,
+        ),
+      ),
+    );
+  }
+
+  function openNewDialog() {
+    $('#newForm').reset();
+    $('#newError').hidden = true;
+    langChips($('#newLanguages'), ['en']);
+    $('#newDialog').showModal();
+    $('#newTitle').focus();
+  }
+
+  async function createSession({ title, languages, instructions }) {
+    const now = Date.now();
+    const me = { id: newId('spk'), name: 'Me', color: COLORS[2], isMe: true };
+    const other = { id: newId('spk'), name: 'Speaker 1', color: COLORS[0], isMe: false };
+    const s = normalizeSession({
+      id: newId('s'),
+      title: title || `Session ${new Date(now).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`,
+      languages,
+      createdAt: now,
+      updatedAt: now,
+      settings: { instructions },
+      speakers: [other, me],
+      currentSpeakerId: other.id,
+      context: null,
+      docs: [],
+      blockCount: 0,
+    });
+    if (persistent()) {
+      try {
+        await sessionRef(s.id).set(sessionDoc(s));
+      } catch (err) {
+        dbProblem(err);
+      }
+    }
+    S.sessions.unshift(s);
+    await openSession(s.id, { fresh: s });
+  }
+
+  async function openSession(id, { fresh } = {}) {
+    closeDrawers();
+    if (S.session?.id === id && !fresh) return;
+    if (listening()) await stopDictation();
+    await flushAll();
+    for (const ctl of S.streams.values()) ctl.abort();
+    S.streams.clear();
+    const s = fresh || S.sessions.find((x) => x.id === id);
+    if (!s) return;
+    S.session = s;
+    S.blocks = [];
+    S.answers = {};
+    S.docText = {};
+    S.docsLoaded = false;
+    S.forceSpeaker = null;
+    S.partial = '';
+    S.lang = s.languages.includes(store(`lang:${id}`)) ? store(`lang:${id}`) : s.languages[0];
+    store('session', id);
+    S.errors = [];
+    renderAll();
+    if (!fresh && persistent()) {
+      try {
+        const [chunks, answers] = await withTimeout(Promise.all([
+          sessionRef(id).collection('chunks').get(),
+          sessionRef(id).collection('answers').get(),
+        ]), 10000);
+        if (S.session !== s) return;
+        S.blocks = chunks.docs
+          .filter((d) => d.exists)
+          .map((d) => d.data())
+          .sort((a, b) => a.k - b.k)
+          .flatMap((c) => c.blocks || []);
+        for (const d of answers.docs) if (d.exists) S.answers[d.id] = d.data();
+      } catch (err) {
+        showError(err?.code === 'timeout' ? 'The saved transcript is not responding yet: try again shortly.' : 'Cannot read the saved transcript.');
+      }
+      renderAll();
+    }
+    resetLive();
+    if (S.blocks.some((b) => b.pending)) scheduleLive();
+    loadDocTexts();
+  }
+
+  async function deleteSession() {
+    const s = S.session;
+    if (!s) return;
+    const ok = await askConfirm('Delete the session?', `«${s.title}» will be deleted with its transcript, answers and documents.`, 'Delete');
+    if (!ok) return;
+    if (listening()) await stopDictation();
+    for (const ctl of S.streams.values()) ctl.abort();
+    if (persistent()) {
+      try {
+        for (const name of ['chunks', 'answers', 'docs']) {
+          const snap = await sessionRef(s.id).collection(name).get();
+          for (const d of snap.docs) await removeDoc(sessionRef(s.id).collection(name).doc(d.id));
+        }
+        await removeDoc(sessionRef(s.id));
+      } catch (err) {
+        dbProblem(err);
+        return;
+      }
+    }
+    S.sessions = S.sessions.filter((x) => x.id !== s.id);
+    S.session = null;
+    if (S.sessions[0]) await openSession(S.sessions[0].id);
+    else renderAll();
+    toast('Session deleted');
+  }
+
+  // -------------------------------------------------------------------------
+  // Transcript
+  // -------------------------------------------------------------------------
+  function lastBlock() {
+    return S.blocks[S.blocks.length - 1] || null;
+  }
+  // Who probably speaks now: the next phrase gets this speaker until the live analysis decides.
+  function guessSpeakerId() {
+    return S.forceSpeaker || lastBlock()?.speakerId || S.session.currentSpeakerId;
+  }
+  // Consecutive phrases of one speaker, close in time, are shown and answered as one turn.
+  function continuesTurn(prev, b) {
+    return Boolean(prev && b && prev.speakerId === b.speakerId && !prev.typed && !b.typed && (b.t0 || 0) - (prev.t1 || prev.t0 || 0) <= TURN_GAP_MS);
+  }
+  function turnOf(block) {
+    const i = S.blocks.indexOf(block);
+    let start = i;
+    while (start > 0 && continuesTurn(S.blocks[start - 1], S.blocks[start])) start -= 1;
+    return S.blocks.slice(start, i + 1);
+  }
+  function addBlock(text, startedAt = Date.now(), speakerId = S.session.currentSpeakerId) {
+    const block = { id: newId('b'), speakerId, text, t0: startedAt, t1: Date.now() };
+    S.blocks.push(block);
+    return block;
+  }
+  function onPartial(text) {
+    if (!S.session) return;
+    if (text && !S.partial && !S.phraseStartedAt) S.phraseStartedAt = Date.now();
+    S.partial = text;
+    renderLive();
+  }
+  // Every settled phrase becomes its own block; the live analysis decides who said it.
+  function onFinal(text) {
+    if (!S.session || !text || !text.trim()) {
+      S.partial = '';
+      renderLive();
+      return;
+    }
+    const now = Date.now();
+    const block = addBlock(text.trim(), S.phraseStartedAt || now, guessSpeakerId());
+    block.t1 = now;
+    if (S.forceSpeaker) {
+      block.manual = true;
+      S.forceSpeaker = null;
+    } else {
+      block.pending = true;
+    }
+    S.lastFinalAt = now;
+    S.partial = '';
+    S.phraseStartedAt = 0;
+    saveChunkOf(block);
+    const prev = S.blocks[S.blocks.length - 2];
+    if (prev) upsertBlock(prev);
+    upsertBlock(block);
+    renderLive();
+    renderEmpty();
+    renderSpeakerChips();
+    scrollToBottom();
+    if (S.blocks.length % 10 === 0) saveSession(4000);
+    scheduleLive();
+  }
+
+  // Chip or key 1-9: the phrase being spoken (or the next one) is by this person.
+  function setSpeaker(id) {
+    if (!S.session || !speakerById(id)) return;
+    S.forceSpeaker = id;
+    S.session.currentSpeakerId = id;
+    renderSpeakerChips();
+    renderLive();
+    saveSession(2000);
+  }
+
+  function reassign(blockId, speakerId) {
+    const block = S.blocks.find((b) => b.id === blockId);
+    if (!block) return;
+    block.speakerId = speakerId;
+    block.manual = true;
+    block.pending = false;
+    saveChunkOf(block);
+    refreshAllBlocks(); // the grouping of the neighbours can change
+    renderSpeakersPanel();
+  }
+
+  function addTypedBlock(text) {
+    if (!S.session || !text.trim()) return;
+    const block = addBlock(text.trim(), Date.now(), S.forceSpeaker || S.session.currentSpeakerId);
+    block.typed = true;
+    block.manual = true; // its speaker was chosen on purpose
+    S.forceSpeaker = null;
+    saveChunkOf(block);
+    const prev = S.blocks[S.blocks.length - 2];
+    if (prev) upsertBlock(prev);
+    upsertBlock(block);
+    renderSpeakerChips();
+    renderEmpty();
+    S.autoScroll = true;
+    scrollToBottom(true);
+    saveSession(3000);
+  }
+
+  // -------------------------------------------------------------------------
+  // Dictation
+  // -------------------------------------------------------------------------
+  function bindDictation(d) {
+    d.onPartial(({ text }) => onPartial(text));
+    d.onFinal(({ text }) => onFinal(text));
+    d.onState(({ state, reason }) => {
+      S.dict = state;
+      if (state === 'idle') {
+        if (S.partial) onFinal(S.partial);
+        S.partial = '';
+        S.phraseStartedAt = 0;
+        renderLive();
+        const messages = {
+          hidden: 'Transcription stopped because the page was not visible. Press «Resume» to continue.',
+          time_limit: 'A listening session lasts at most 60 minutes: press «Resume» to continue.',
+          not_granted: 'The microphone or dictation is not allowed for this page.',
+          unavailable: `Dictation is not available in ${LANG[S.lang]?.label || S.lang} for this account or in this view.`,
+          rate_limited: 'Too many active dictations right now: try again shortly.',
+          upstream_error: 'The microphone or the transcription service had a problem: press «Resume».',
+        };
+        if (reason && messages[reason]) showError(messages[reason], reason === 'not_granted' ? permissionsAction() : null);
+        else if (reason && !['stopped', 'viewer_stopped', 'dismissed'].includes(reason)) showError(messages.upstream_error);
+      }
+      renderRecControls();
+    });
+  }
+
+  function permissionsAction() {
+    if (!caps.permissions?.manage) return null;
+    return { label: 'Permissions', run: () => caps.permissions.manage().catch(() => toast('Open the page’s Permissions menu.')) };
+  }
+
+  // Must run synchronously inside the click or key press.
+  function startDictation() {
+    const d = caps.dictation;
+    if (!d || !S.session) return;
+    S.lastFinalAt = 0;
+    clearErrors();
+    const lang = S.lang || S.session.languages[0];
+    d.start({ language: lang }).catch((err) => {
+      const map = {
+        not_granted: 'You denied dictation for this page: you can turn it back on from the Permissions menu.',
+        dismissed: 'Access request closed: press «Start» again to allow dictation.',
+        unavailable: `Dictation is not available in ${LANG[lang]?.label || lang} for this account or in this view.`,
+        rate_limited: 'Too many active dictations right now: try again shortly.',
+        no_gesture: 'Press the button to start transcribing.',
+      };
+      if (err?.code !== 'stopped') showError(map[err?.code] || `Cannot start transcription (${err?.code || 'error'}).`, err?.code === 'not_granted' ? permissionsAction() : null);
+      renderRecControls();
+    });
+    S.dict = 'starting';
+    renderRecControls();
+  }
+  async function stopDictation() {
+    try {
+      await caps.dictation?.stop();
+    } catch {
+      // already stopped
+    }
+    await flushAll();
+    saveSession(0);
+  }
+  function switchLanguage(code) {
+    if (!S.session || code === S.lang) return;
+    S.lang = code;
+    store(`lang:${S.session.id}`, code);
+    renderLangChips();
+    if (listening() && caps.dictation) {
+      // Restart in the new language: start() waits for the stop to finish.
+      caps.dictation.stop().catch(() => {});
+      startDictation();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Find the answer
+  // -------------------------------------------------------------------------
+  async function loadDocTexts() {
+    const s = S.session;
+    if (!s || S.docsLoaded) return;
+    if (!persistent() || !s.docs.length) {
+      S.docsLoaded = true;
+      return;
+    }
+    try {
+      const snap = await sessionRef(s.id).collection('docs').get();
+      if (S.session !== s) return;
+      const parts = {};
+      for (const d of snap.docs) {
+        const p = d.data();
+        if (!p?.docId) continue;
+        (parts[p.docId] ||= []).push(p);
+      }
+      for (const [docId, list] of Object.entries(parts)) {
+        S.docText[docId] = list.sort((a, b) => a.i - b.i).map((p) => p.text).join('');
+      }
+      S.docsLoaded = true;
+    } catch {
+      // retried on the next answer
+    }
+  }
+
+  function transcriptLines(blocks, max) {
+    const lines = [];
+    let prev = null;
+    for (const b of blocks) {
+      if (!b.text.trim()) continue;
+      if (continuesTurn(prev, b)) lines[lines.length - 1] += ` ${b.text.trim()}`;
+      else lines.push(`[${fmtTime(b.t0)}] ${speakerById(b.speakerId)?.name || 'Unknown'}: ${b.text.trim()}`);
+      prev = b;
+    }
+    let used = 0;
+    let from = lines.length;
+    while (from > 0 && used + lines[from - 1].length + 1 <= max) {
+      from -= 1;
+      used += lines[from].length + 1;
+    }
+    return { text: lines.slice(from).join('\n'), omitted: from };
+  }
+  function participantsText() {
+    const lines = S.session.speakers.map((sp) => `- ${sp.name}${sp.isMe ? ' (this is the user)' : ''}`);
+    lines.push('The speech recognizer cannot tell voices apart: speakers were recognized from the content or set by hand, so a label can be wrong.');
+    return lines.join('\n');
+  }
+  function briefingText(c) {
+    if (!c?.summary) return '';
+    return [
+      c.topic && `Current topic: ${c.topic}`,
+      `Summary: ${c.summary}`,
+      c.key_points?.length && `Key points:\n${c.key_points.map((p) => `- ${p}`).join('\n')}`,
+      c.open_questions?.length && `Open questions:\n${c.open_questions.map((p) => `- ${p}`).join('\n')}`,
+    ].filter(Boolean).join('\n');
+  }
+  function answerLanguageRule() {
+    const code = S.session.settings.answerLanguage;
+    const notes = code && code !== 'auto' ? LANG[code]?.en || code : null;
+    return `Write part 1 in the language of the selected passage: it is the language the user has to answer in.${notes ? ` Write part 2 in ${notes}.` : ' Write part 2 in the same language as part 1.'}`;
+  }
+
+  // Answers suggested earlier in this session, so a new answer tells the same story.
+  function earlierAnswers(block) {
+    const items = [];
+    for (const b of S.blocks.slice(0, S.blocks.indexOf(block))) {
+      const a = S.answers[b.id];
+      if (a?.status !== 'done' || !a.text) continue;
+      const { say } = splitAnswer(a.text);
+      if (say) items.push(`Question: ${clip((a.question || b.text).trim(), 300)}\nSuggested answer: ${clip(say, 700)}`);
+    }
+    return items.slice(-6).join('\n\n');
+  }
+
+  function buildAnswerPrompt(block, question) {
+    const s = S.session;
+    const docs = s.docs.map((d) => ({ id: d.id, name: d.name, text: S.docText[d.id] || '' })).filter((d) => d.text);
+    const total = docs.reduce((n, d) => n + d.text.length, 0);
+    const upTo = S.blocks.slice(0, S.blocks.indexOf(block) + 1);
+    let docBudget = total > DOCS_FULL_CHARS ? DOCS_EXCERPT_CHARS : Infinity;
+    let transcriptBudget = TRANSCRIPT_MAX_CHARS;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const chosen = docBudget === Infinity ? docs : selectExcerpts(docs, `${question}\n${s.context?.topic || ''}`, docBudget);
+      const { text: transcript, omitted } = transcriptLines(upTo, transcriptBudget);
+      const parts = [
+        `You are a live assistant for someone who is in a conversation right now: a business meeting or call. The conversation is transcribed automatically. When the user clicks "Find the answer" on a passage of the transcript, you write what they should say in reply, usually the answer to a question someone has just asked them. They use your suggestion as the basis for their reply while the conversation goes on.
+
+Write your reply in two parts.
+
+Part 1, the suggested reply. Write the words the user can use, as they would naturally say them:
+- In the first person when the user is the one replying, as natural spoken sentences in one or two short paragraphs, with no headings, lists or labels, so it reads straight through.
+- Open with the direct answer to what was asked, then give the one or two supporting details that matter most, and end on a complete sentence. Usually 60 to 150 words; fewer when a short answer is enough.
+- Keep it coherent: answer exactly what was asked, use the same register as the person asking (formal or informal), and stay consistent with the documents and with everything said so far, including what the user has said in the conversation and the answers suggested earlier (same facts, numbers, names and dates). Where the user's own words in the transcript differ from an earlier suggestion, follow what the user actually said.
+- Never invent facts about the user or their organisation (clients, projects, results, numbers, dates) that are not in the documents or the conversation. If one is needed, put a short placeholder in square brackets, such as [your example], that the user can fill in while speaking.
+
+Then write a line containing only ===CONTEXT===
+
+Part 2, more context, which the user reads only if they need more. Short Markdown bullet points, at most about eight: the facts, figures and details behind the answer (name the document each one comes from), background that helps to expand on the topic, and one or two likely follow-up questions, each with a hint for the reply.
+
+What to base it on:
+- The user's documents and notes come first: they describe the user and their organisation (role, projects, offering) and the situation (agenda, proposals, notes, the counterpart's company).
+- Use the conversation so far to understand what is being asked and what has already been said.
+- You cannot search the web. Use the documents, the conversation and your own knowledge; when a fact may be out of date or uncertain, say so in part 2.
+- The transcript comes from speech recognition and speakers are labeled by hand: words can be misheard and labels can be wrong. Read the passage charitably in context. If it contains several questions, answer all of them in part 1, in order. If it is not a question, write what the user would most naturally say next.
+
+${answerLanguageRule()}`,
+      ];
+      const notes = String(s.settings.instructions || '').trim();
+      if (notes) parts.push(`Notes from the user about this conversation and how to help them:\n<user_notes>\n${notes}\n</user_notes>`);
+      if (chosen.length) {
+        const intro = docBudget === Infinity ? '' : 'Only the excerpts most relevant to the passage are included; other parts are omitted.\n';
+        parts.push(`<documents>\n${intro}${chosen.map((d) => `<document title="${d.name.replace(/"/g, "'")}">\n${d.text}\n</document>`).join('\n')}\n</documents>`);
+      }
+      parts.push(`<participants>\n${participantsText()}\n</participants>`);
+      const briefing = briefingText(s.context);
+      if (briefing) parts.push(`<conversation_briefing>\n${briefing}\n</conversation_briefing>`);
+      const earlier = earlierAnswers(block);
+      if (earlier) parts.push(`<earlier_suggested_answers>\n${earlier}\n</earlier_suggested_answers>`);
+      parts.push(`<transcript>\n${omitted ? `(The first ${omitted} turns are omitted.)\n` : ''}${transcript}\n</transcript>`);
+      parts.push(`<selected_passage speaker="${(speakerById(block.speakerId)?.name || '').replace(/"/g, "'")}" time="${fmtTime(block.t0)}">\n${question}\n</selected_passage>`);
+      parts.push('Write both parts for the selected passage.');
+      const prompt = parts.join('\n\n');
+      if (bytes(prompt) <= PROMPT_MAX_BYTES) return prompt;
+      docBudget = docBudget === Infinity ? DOCS_EXCERPT_CHARS : Math.floor(docBudget * 0.6);
+      transcriptBudget = Math.floor(transcriptBudget * 0.7);
+    }
+    throw { code: 'prompt_too_large' };
+  }
+
+  function sampleError(e) {
+    const map = {
+      not_granted: 'This page is not allowed to use Claude: allow it from the Permissions menu.',
+      sampling_disabled: 'Claude is not available for this account.',
+      rate_limited: 'You reached a usage limit: try again shortly.',
+      prompt_too_large: 'Too much text to send: reduce the uploaded documents.',
+      session_expired: 'Session expired: sign in to Claude again.',
+      empty_completion: 'Claude wrote nothing: try again.',
+      refused: 'Claude did not answer this request.',
+      invalid_json: 'Invalid response: try again.',
+    };
+    return map[e?.code] || 'Temporary service error: try again.';
+  }
+
+  async function findAnswer(blockId, { regenerate = false } = {}) {
+    const s = S.session;
+    const block = S.blocks.find((b) => b.id === blockId);
+    if (!s || !block) return;
+    if (!caps.sample) {
+      toast('Claude is not available in this view.');
+      return;
+    }
+    const question = turnOf(block).map((b) => b.text.trim()).filter(Boolean).join(' ');
+    if (!question) return;
+    S.streams.get(blockId)?.abort();
+    const ctl = new AbortController();
+    S.streams.set(blockId, ctl);
+    const answer = { status: 'streaming', text: '', question, mode: s.settings.answerMode, createdAt: Date.now() };
+    S.answers[blockId] = answer;
+    renderAnswer(blockId);
+    revealAnswer(blockId);
+    try {
+      await loadDocTexts();
+      const prompt = buildAnswerPrompt(block, question);
+      const options = {
+        ...(MODES[s.settings.answerMode] || MODES.fast).opts,
+        signal: ctl.signal,
+        onText: ({ text }) => {
+          answer.text = text;
+          scheduleAnswerRender(blockId);
+        },
+      };
+      if (regenerate) options.cache = false;
+      const result = await caps.sample(prompt, options);
+      answer.text = result.text;
+      answer.truncated = result.truncated;
+      answer.status = 'done';
+    } catch (e) {
+      if (e?.code === 'cancelled') {
+        answer.status = 'stopped';
+        answer.text = e.text ?? answer.text;
+      } else {
+        answer.status = 'error';
+        answer.text = e?.code === 'refused' ? '' : e?.text ?? answer.text;
+        answer.error = sampleError(e);
+      }
+    } finally {
+      if (S.streams.get(blockId) === ctl) S.streams.delete(blockId);
+      answer.finishedAt = Date.now();
+      if (S.session === s) renderAnswer(blockId);
+      if (persistent()) scheduleWrite(answerRef(s.id, blockId), () => ({ ...answer }), 300);
+    }
+  }
+
+  async function deleteAnswer(blockId) {
+    const s = S.session;
+    S.streams.get(blockId)?.abort();
+    delete S.answers[blockId];
+    renderAnswer(blockId);
+    try {
+      await removeDoc(answerRef(s.id, blockId));
+    } catch (err) {
+      dbProblem(err);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Live analysis (Claude Haiku 5.5): who said each phrase, and the briefing.
+  // Runs while the conversation goes on, throttled, and backs off on limits.
+  // -------------------------------------------------------------------------
+  const LIVE = { running: false, timer: null, timerAt: 0, lastRun: 0, lastBriefing: 0, briefedChars: 0, backoffUntil: 0, failures: 0, again: false, disabled: false };
+  const transcriptChars = () => S.blocks.reduce((n, b) => n + b.text.length, 0);
+  const LIVE_STOP_CODES = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'];
+
+  function liveOn() {
+    return Boolean(S.session && caps.sample && !LIVE.disabled && S.session.settings.liveAnalysis !== false);
+  }
+  function resetLive() {
+    clearTimeout(LIVE.timer);
+    Object.assign(LIVE, { timer: null, timerAt: 0, lastRun: 0, lastBriefing: 0, again: false, briefedChars: transcriptChars() });
+  }
+  function scheduleLive(immediately = false) {
+    if (!liveOn()) return;
+    if (LIVE.running) {
+      LIVE.again = true;
+      return;
+    }
+    const now = Date.now();
+    let at;
+    if (immediately) at = now;
+    else if (S.blocks.some((b) => b.pending)) at = Math.max(now + 1200, LIVE.lastRun + LIVE_EVERY_MS);
+    else if (transcriptChars() - LIVE.briefedChars >= 200) at = Math.max(now + 1200, LIVE.lastBriefing + LIVE_BRIEFING_MS);
+    else return;
+    at = Math.max(at, LIVE.backoffUntil);
+    if (LIVE.timer && LIVE.timerAt <= at) return; // an earlier run is already planned
+    clearTimeout(LIVE.timer);
+    LIVE.timerAt = at;
+    LIVE.timer = setTimeout(() => {
+      LIVE.timer = null;
+      runLive();
+    }, at - now);
+  }
+
+  function briefingOf(c) {
+    return {
+      topic: String(c?.topic || ''),
+      summary: String(c?.summary || ''),
+      key_points: Array.isArray(c?.key_points) ? c.key_points.map(String).slice(0, 8) : [],
+      open_questions: Array.isArray(c?.open_questions) ? c.open_questions.map(String).slice(0, 5) : [],
+      participants: Array.isArray(c?.participants)
+        ? c.participants.filter((p) => p && p.name).map((p) => ({ name: String(p.name), role: String(p.role || '') })).slice(0, 12)
+        : [],
+    };
+  }
+
+  function livePrompt(s, items) {
+    const pid = (id) => {
+      const i = s.speakers.findIndex((sp) => sp.id === id);
+      return i >= 0 ? `P${i + 1}` : 'P?';
+    };
+    const people = s.speakers.map((sp, i) => `P${i + 1}: ${sp.name}${sp.isMe ? ' (the user)' : ''}`).join('\n');
+    const lines = items.map((b, i) => `#${i + 1} ${b.pending ? `[? guess ${pid(b.speakerId)}]` : `[${pid(b.speakerId)}]`} ${clip(b.text.trim(), 500)}`).join('\n');
+    const previous = s.context?.summary ? JSON.stringify(briefingOf(s.context)) : 'none yet';
+    const code = s.settings.answerLanguage;
+    const lang = code && code !== 'auto' ? `Write the briefing in ${LANG[code]?.en || code}.` : 'Write the briefing in the language mainly spoken in the conversation.';
+    return `You follow a live business meeting or call for one of its participants, the user. The speech recognizer writes down the words but cannot tell voices apart, so you do two things: decide who said each new phrase, and keep a short briefing the user reads at a glance.
+
+Participants:
+${people}
+
+Recent phrases, in order. [P1] marks a phrase whose speaker is settled; [? guess P1] marks a phrase whose speaker you must decide (the guess is only the previous speaker).
+${lines}
+
+Previous briefing: ${previous}
+
+Reply with only a JSON object in this shape:
+{"speakers": [{"n": 3, "p": "P1"}], "briefing": {"topic": "", "summary": "", "key_points": [], "open_questions": [], "participants": [{"name": "", "role": ""}]}}
+
+- speakers: one entry for every phrase marked [?]. Decide from the content and the flow of the conversation: who asks and who answers, who talks about their own experience, names and forms of address, replies to the previous phrase. A phrase that answers a question usually comes from someone other than the person who asked it. Use "NEW" only for a phrase clearly said by someone who is not in the list.
+- briefing: topic is what is being discussed right now, in a few words; summary is the whole conversation so far in 3 to 6 sentences, merging the previous briefing with the new phrases; key_points are up to 8 facts, figures, names, requirements or decisions worth remembering; open_questions are up to 5 questions or requests addressed to the user that are still unanswered; participants gives each name from the list with their likely role.
+- ${lang}`;
+  }
+
+  function applyLive(s, items, data) {
+    let changed = false;
+    let created = null;
+    for (const item of Array.isArray(data?.speakers) ? data.speakers : []) {
+      const block = items[Number(item?.n) - 1];
+      if (!block?.pending) continue;
+      const p = String(item?.p || '').trim().toUpperCase();
+      let sp = null;
+      if (p === 'NEW') {
+        if (!created && s.speakers.length < 9) created = addSpeaker();
+        sp = created;
+      } else {
+        sp = s.speakers[Number(p.replace(/\D/g, '')) - 1];
+      }
+      if (!sp) continue;
+      block.speakerId = sp.id;
+      block.pending = false;
+      changed = true;
+      saveChunkOf(block);
+    }
+    for (const block of items) {
+      if (!block.pending) continue;
+      block.tries = (block.tries || 0) + 1;
+      if (block.tries >= 2) {
+        block.pending = false; // keep the guess rather than asking forever
+        changed = true;
+        saveChunkOf(block);
+      }
+    }
+    if (typeof data?.briefing?.summary === 'string' && data.briefing.summary.trim()) {
+      s.context = { ...briefingOf(data.briefing), updatedAt: Date.now() };
+      saveSession(2000);
+      renderContext();
+    }
+    if (changed) {
+      refreshAllBlocks();
+      renderSpeakersPanel();
+    }
+  }
+
+  function liveFailed(e, manual) {
+    const code = e?.code;
+    if (code === 'cancelled') return;
+    if (LIVE_STOP_CODES.includes(code)) {
+      LIVE.disabled = true;
+      showError(`Continuous analysis suspended: ${sampleError(e)}`);
+      return;
+    }
+    LIVE.failures += 1;
+    LIVE.backoffUntil = Date.now() + (code === 'rate_limited' ? 60000 : LIVE.failures >= 3 ? 120000 : 20000);
+    if (code === 'rate_limited') toast('Continuous analysis paused for a minute: usage limit reached.');
+    else if (manual) toast(sampleError(e));
+  }
+
+  async function runLive({ manual = false } = {}) {
+    const s = S.session;
+    if (!s || !caps.sample || (!manual && !liveOn())) return;
+    if (LIVE.running) {
+      LIVE.again = true;
+      return;
+    }
+    const visible = S.blocks.filter((b) => b.text.trim());
+    if (!visible.length) {
+      if (manual) toast('The transcript is still empty.');
+      return;
+    }
+    LIVE.running = true;
+    LIVE.lastRun = Date.now();
+    renderLiveStatus();
+    const items = [...new Set([...visible.filter((b) => b.pending).slice(-60), ...visible.slice(-LIVE_WINDOW)])]
+      .sort((a, b) => S.blocks.indexOf(a) - S.blocks.indexOf(b));
+    const chars = transcriptChars();
+    try {
+      const data = await caps.sample.json(livePrompt(s, items), { model: LIVE_MODEL, modelTier: 'quick', cache: false });
+      if (S.session === s) {
+        applyLive(s, items, data);
+        LIVE.briefedChars = chars;
+        LIVE.lastBriefing = Date.now();
+        LIVE.failures = 0;
+        if (manual) toast('Context and speakers updated');
+      }
+    } catch (e) {
+      liveFailed(e, manual);
+    } finally {
+      LIVE.running = false;
+      if (S.session === s) {
+        renderLiveStatus();
+        if (LIVE.again || S.blocks.some((b) => b.pending)) {
+          LIVE.again = false;
+          scheduleLive();
+        }
+      }
+    }
+  }
+
+  function renderLiveStatus() {
+    const busy = LIVE.running;
+    $('#ctxBtn').disabled = busy || !caps.sample || !S.session;
+    $('#ctxBtn').textContent = busy ? 'Refreshing…' : 'Refresh';
+    $('#attributeBtn').disabled = busy || !caps.sample || !S.blocks.length;
+  }
+
+  // Asks again who said the phrases not fixed by hand.
+  function reattribute() {
+    const blocks = S.blocks.filter((b) => b.text.trim() && !b.manual).slice(-60);
+    if (!blocks.length) {
+      toast('There are no turns to recognise.');
+      return;
+    }
+    for (const b of blocks) {
+      b.pending = true;
+      b.tries = 0;
+    }
+    refreshAllBlocks();
+    runLive({ manual: true });
+  }
+
+  // -------------------------------------------------------------------------
+  // Documents
+  // -------------------------------------------------------------------------
+  const cleanText = (t) => String(t || '').replace(/\u0000/g, '').replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  function htmlToText(html) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('script,style,noscript,svg').forEach((n) => n.remove());
+    doc.querySelectorAll('br').forEach((n) => n.replaceWith('\n'));
+    doc.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,tr,section,article').forEach((n) => n.append('\n'));
+    doc.querySelectorAll('li').forEach((n) => n.prepend('- '));
+    return doc.body?.textContent || '';
+  }
+  async function extractText(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (ext === 'pdf') {
+      await loadScript(PDFJS);
+      const lib = window.pdfjsLib;
+      if (!lib) throw new Error('PDF reader not available');
+      lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+      const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+      const pages = [];
+      for (let p = 1; p <= pdf.numPages; p += 1) {
+        const content = await (await pdf.getPage(p)).getTextContent();
+        const text = content.items.map((it) => (it.str || '') + (it.hasEOL ? '\n' : ' ')).join('');
+        pages.push(`[Page ${p}]\n${text.trim()}`);
+      }
+      const text = cleanText(pages.join('\n\n'));
+      const letters = (text.match(/\p{L}/gu) || []).length;
+      if (letters < 40 * pdf.numPages) throw new Error('the PDF contains no selectable text (is it a scan?): paste the text by hand');
+      return text;
+    }
+    if (ext === 'docx') {
+      await loadScript(MAMMOTH);
+      if (!window.mammoth) throw new Error('DOCX reader not available');
+      const { value } = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      return cleanText(value);
+    }
+    if (ext === 'html' || ext === 'htm') return cleanText(htmlToText(await file.text()));
+    if (['txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'xml', 'srt', 'vtt'].includes(ext) || file.type.startsWith('text/')) return cleanText(await file.text());
+    throw new Error('unsupported format: use PDF, DOCX, TXT, MD, HTML or CSV, or paste the text');
+  }
+
+  async function addDocument(name, text, kind) {
+    const s = S.session;
+    const doc = { id: newId('d'), name: clip(name, 200), kind, chars: text.length, parts: Math.max(1, Math.ceil(text.length / DOC_PART_CHARS)), createdAt: Date.now() };
+    if (persistent()) {
+      for (let i = 0; i < doc.parts; i += 1) {
+        await docPartRef(s.id, doc.id, i).set({ docId: doc.id, i, text: text.slice(i * DOC_PART_CHARS, (i + 1) * DOC_PART_CHARS) });
+      }
+    }
+    S.docText[doc.id] = text;
+    s.docs.push(doc);
+    saveSession(0);
+    return doc;
+  }
+
+  async function uploadFiles(files) {
+    const s = S.session;
+    if (!s || !files.length) return;
+    const busy = new Set(files.map((f) => f.name));
+    renderDocuments([...busy]);
+    let added = 0;
+    for (const file of files) {
+      try {
+        if (file.size > 25 * 1024 * 1024) throw new Error('file too large (max 25 MB)');
+        const text = await extractText(file);
+        if (!text) throw new Error('no readable text');
+        await addDocument(file.name, text, 'file');
+        added += 1;
+      } catch (err) {
+        if (isDbError(err)) dbProblem(err);
+        else showError(`${file.name}: ${err?.message || 'cannot read the file'}`);
+      }
+      busy.delete(file.name);
+      if (S.session === s) renderDocuments([...busy]);
+    }
+    if (added) toast(added === 1 ? 'Document added' : `${added} documents added`);
+  }
+
+  async function deleteDocument(doc) {
+    const s = S.session;
+    const ok = await askConfirm('Delete the document?', `«${doc.name}» will no longer be used for answers.`, 'Delete');
+    if (!ok) return;
+    try {
+      for (let i = 0; i < (doc.parts || 1); i += 1) await removeDoc(docPartRef(s.id, doc.id, i));
+    } catch (err) {
+      dbProblem(err);
+      return;
+    }
+    s.docs = s.docs.filter((d) => d.id !== doc.id);
+    delete S.docText[doc.id];
+    saveSession(0);
+    renderDocuments();
+  }
+
+  async function previewDocument(doc) {
+    await loadDocTexts();
+    $('#docDialogTitle').textContent = doc.name;
+    const text = S.docText[doc.id] || '';
+    $('#docDialogText').textContent = text ? clip(text, 200000) : 'Text not available.';
+    $('#docDialog').showModal();
+  }
+
+  // -------------------------------------------------------------------------
+  // Export
+  // -------------------------------------------------------------------------
+  async function exportMarkdown() {
+    const s = S.session;
+    if (!s || !caps.downloads) return;
+    const out = [`# ${s.title}`, '', `${fmtDate(s.createdAt)} · ${s.languages.map((l) => LANG[l]?.label || l).join(', ')}`, ''];
+    if (s.context?.summary) {
+      out.push('## Context', '', s.context.summary, '');
+      if (s.context.key_points?.length) out.push(...s.context.key_points.map((p) => `- ${p}`), '');
+    }
+    out.push('## Transcript', '');
+    let prev = null;
+    let line = -1;
+    for (const b of S.blocks) {
+      if (!b.text.trim()) continue;
+      if (continuesTurn(prev, b) && line >= 0) out[line] += ` ${b.text.trim()}`;
+      else {
+        out.push(`**${speakerById(b.speakerId)?.name || 'Unknown'}** _(${fmtTime(b.t0)})_: ${b.text.trim()}`, '');
+        line = out.length - 2;
+      }
+      prev = b;
+      const a = S.answers[b.id];
+      if (a?.text) {
+        const { say, more } = splitAnswer(a.text);
+        if (say) out.push(...say.split('\n').map((l) => `> ${l}`), '');
+        if (more) out.push('_More context_', '', more, '');
+      }
+    }
+    const name = `${s.title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'transcript'}.md`;
+    try {
+      await caps.downloads.save({ filename: name, data: out.join('\n') });
+    } catch (e) {
+      if (e?.code !== 'declined') toast('Export failed.');
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Rendering
+  // -------------------------------------------------------------------------
+  function renderAll() {
+    const s = S.session;
+    $('#titleInput').disabled = !s;
+    $('#titleInput').value = s?.title || '';
+    $('#composerInput').disabled = !s;
+    $('#composerBtn').disabled = !s;
+    $('#turns').replaceChildren();
+    blockEls.clear();
+    if (s) for (const b of S.blocks) upsertBlock(b);
+    renderLangChips();
+    renderSpeakerChips();
+    renderLive();
+    renderEmpty();
+    renderRecControls();
+    renderBanners();
+    renderSessionList();
+    renderPanel();
+    S.autoScroll = true;
+    scrollToBottom(true);
+  }
+
+  function renderLangChips() {
+    const s = S.session;
+    const group = $('#langGroup');
+    if (!s) {
+      group.replaceChildren();
+      return;
+    }
+    group.replaceChildren(
+      el('span', { class: 'group-label' }, 'Language'),
+      ...s.languages.map((code) =>
+        el('button', {
+          class: `lang-chip${code === S.lang ? ' active' : ''}`,
+          type: 'button',
+          title: s.languages.length > 1 ? `Trascrivi in ${LANG[code]?.label}` : LANG[code]?.label,
+          'aria-pressed': String(code === S.lang),
+          onclick: () => switchLanguage(code),
+        }, code.toUpperCase()),
+      ),
+    );
+  }
+
+  function renderSpeakerChips() {
+    const s = S.session;
+    const group = $('#speakerGroup');
+    if (!s) {
+      group.replaceChildren();
+      return;
+    }
+    const now = guessSpeakerId(); // who is speaking, as far as the page knows
+    group.replaceChildren(
+      el('span', { class: 'group-label' }, 'Speaking'),
+      ...s.speakers.map((sp, i) =>
+        el('button', {
+          class: `spk-chip${sp.id === now ? ' active' : ''}`,
+          type: 'button',
+          style: `--spk:${sp.color}`,
+          title: `The next phrase is from ${sp.name}${i < 9 ? ` (key ${i + 1})` : ''}`,
+          'aria-pressed': String(sp.id === now),
+          onclick: () => setSpeaker(sp.id),
+        }, el('span', { class: 'dot', 'aria-hidden': 'true' }), sp.name, i < 9 ? el('kbd', {}, String(i + 1)) : null),
+      ),
+    );
+  }
+
+  function renderRecControls() {
+    const btn = $('#recBtn');
+    const s = S.session;
+    const on = listening();
+    btn.disabled = !s || !caps.dictation;
+    btn.classList.toggle('listening', on);
+    const resumable = S.blocks.length > 0;
+    $('#recLabel').textContent = S.dict === 'starting' ? 'Starting…' : S.dict === 'finishing' ? 'Stopping…' : on ? 'Stop' : resumable ? 'Resume' : 'Start';
+    const status = $('#recStatus');
+    status.classList.toggle('live', S.dict === 'listening');
+    status.textContent = S.dict === 'listening' ? `Listening · ${LANG[S.lang]?.label || ''}` : '';
+  }
+
+  function renderBanners() {
+    const box = $('#banners');
+    box.replaceChildren();
+    for (const note of S.notes) box.append(el('div', { class: 'banner' }, el('span', { class: 'grow' }, note)));
+    S.errors.forEach((err, i) => {
+      box.append(el('div', { class: 'banner error' },
+        el('span', { class: 'grow' }, err.message),
+        err.action ? el('button', { class: 'btn btn-small', type: 'button', onclick: err.action.run }, err.action.label) : null,
+        el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: () => { S.errors.splice(i, 1); renderBanners(); } }, 'Close'),
+      ));
+    });
+  }
+  function showError(message, action = null) {
+    if (!S.errors.some((e) => e.message === message)) S.errors.push({ message, action });
+    if (S.errors.length > 3) S.errors.shift();
+    renderBanners();
+  }
+  function clearErrors() {
+    S.errors = [];
+    renderBanners();
+  }
+
+  function createBlockEl(block) {
+    const r = {};
+    r.pill = el('button', { class: 'speaker-pill', type: 'button', title: 'Change speaker or edit', onclick: (e) => openBlockMenu(block.id, e.currentTarget) });
+    r.time = el('time', { class: 'block-time' });
+    r.tag = el('span', { class: 'block-tag' });
+    r.textNode = document.createTextNode('');
+    r.text = el('p', { class: 'block-text' }, r.textNode);
+    r.btn = el('button', { class: 'find-btn', type: 'button', onclick: () => { if (!S.streams.has(block.id)) findAnswer(block.id); } }, 'Find the answer');
+    r.main = el('div', { class: 'block-main' }, el('header', { class: 'block-head' }, r.pill, r.time, r.tag), r.text);
+    r.article = el('article', { class: 'block' }, r.main, r.btn);
+    r.li = el('li', { class: 'turn', dataset: { id: block.id } }, r.article);
+    $('#turns').append(r.li);
+    blockEls.set(block.id, r);
+    return r;
+  }
+  function upsertBlock(block) {
+    const r = blockEls.get(block.id) || createBlockEl(block);
+    const sp = speakerById(block.speakerId);
+    const i = S.blocks.indexOf(block);
+    const end = !continuesTurn(block, S.blocks[i + 1]);
+    r.li.classList.toggle('cont', continuesTurn(S.blocks[i - 1], block));
+    r.article.classList.toggle('turn-end', end);
+    r.article.classList.toggle('pending', Boolean(block.pending));
+    r.article.style.setProperty('--spk', sp?.color || '#64748b');
+    r.article.classList.toggle('is-me', Boolean(sp?.isMe));
+    r.pill.textContent = sp?.name || 'Unknown';
+    r.pill.title = block.pending ? 'Claude is working out who is speaking…' : 'Change speaker or fix the text';
+    r.time.textContent = fmtTime(block.t0);
+    r.tag.textContent = block.typed ? 'typed' : block.edited ? 'edited' : '';
+    r.textNode.textContent = block.text;
+    r.btn.hidden = !end && !S.answers[block.id];
+    r.btn.classList.toggle('is-question', end && /\?\s*$/.test(block.text) && !sp?.isMe);
+    r.btn.disabled = S.streams.has(block.id) || !caps.sample;
+    renderAnswer(block.id);
+  }
+  function refreshAllBlocks() {
+    for (const b of S.blocks) upsertBlock(b);
+    renderLive();
+    renderSpeakerChips();
+  }
+
+  function renderLive() {
+    const row = $('#liveRow');
+    const s = S.session;
+    if (!s || !S.partial) {
+      row.hidden = true;
+      return;
+    }
+    const sp = speakerById(guessSpeakerId());
+    row.replaceChildren(el('b', { style: `color:${sp?.color || 'inherit'}` }, sp?.name || '…'), S.partial.trim());
+    row.hidden = false;
+    scrollToBottom();
+  }
+
+  function renderEmpty() {
+    const box = $('#emptyState');
+    const s = S.session;
+    const has = s && (S.blocks.length || S.partial);
+    box.hidden = Boolean(has);
+    if (has) return;
+    if (!S.ready) {
+      box.replaceChildren(el('p', {}, 'Uploading…'));
+      return;
+    }
+    if (!s) {
+      box.replaceChildren(
+        el('h2', {}, 'Transcription and answers for meetings and calls'),
+        el('p', {}, 'Create a session for each conversation: choose the languages, upload the useful documents and start listening.'),
+        el('button', { class: 'btn btn-primary', type: 'button', onclick: openNewDialog }, '+ New session'),
+      );
+      return;
+    }
+    box.replaceChildren(
+      el('h2', {}, 'Ready to listen'),
+      el('p', {}, `Press «Start» and speak. ${s.languages.length > 1 ? 'Choose at the top the language being spoken.' : `Language: ${LANG[s.languages[0]]?.label}.`}`),
+      el('ul', {},
+        el('li', {}, 'Claude Haiku 5.5 works out who is speaking and updates the context while you listen. If it gets it wrong, click the name to fix it.'),
+        el('li', {}, 'Click «Find the answer» next to a question: Claude Opus 5.5 writes the answer below, with more context.'),
+        el('li', {}, 'Shortcut: Ctrl/⌘ + Enter finds the answer to the last turn by someone else.'),
+        el('li', {}, 'Keep the page visible while listening: if you switch to another tab, transcription stops. For calls, use a side-by-side window.'),
+        el('li', {}, 'Dictation uses the microphone: with headphones it hears only your voice. To also transcribe the others in a call on headphones you need the full version.'),
+      ),
+    );
+  }
+
+  function nearBottom() {
+    const t = $('#transcript');
+    return t.scrollHeight - t.scrollTop - t.clientHeight < 120;
+  }
+  function scrollToBottom(force = false) {
+    if (!force && !S.autoScroll) {
+      $('#jumpBtn').hidden = false;
+      return;
+    }
+    requestAnimationFrame(() => {
+      const t = $('#transcript');
+      t.scrollTop = t.scrollHeight;
+    });
+  }
+
+  const PHASE = { thinking: 'Claude is thinking…' };
+  const pendingRenders = new Set();
+  function scheduleAnswerRender(blockId) {
+    if (pendingRenders.has(blockId)) return;
+    pendingRenders.add(blockId);
+    requestAnimationFrame(() => {
+      pendingRenders.delete(blockId);
+      renderAnswer(blockId);
+      if (S.autoScroll) scrollToBottom();
+    });
+  }
+  function revealAnswer(blockId) {
+    const r = blockEls.get(blockId);
+    if (!r?.answerEl) return;
+    requestAnimationFrame(() => {
+      const box = r.answerEl.getBoundingClientRect();
+      const view = $('#transcript').getBoundingClientRect();
+      if (box.top > view.bottom - 80 || box.top < view.top) r.answerEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+  function renderAnswer(blockId) {
+    const r = blockEls.get(blockId);
+    const a = S.answers[blockId];
+    if (!r) return;
+    if (!a) {
+      r.answerEl?.remove();
+      r.answerEl = null;
+      return;
+    }
+    if (!r.answerEl) {
+      r.aStatus = el('span', { class: 'answer-status' });
+      r.aActions = el('div', { class: 'answer-actions' });
+      r.aSay = el('div', { class: 'answer-body answer-say' });
+      r.aMoreBody = el('div', { class: 'answer-body' });
+      r.aMore = el('details', { class: 'answer-more', open: store('moreOpen') !== '0' }, el('summary', {}, 'More context'), r.aMoreBody);
+      r.aMore.addEventListener('toggle', () => store('moreOpen', r.aMore.open ? '1' : '0'));
+      r.aError = el('p', { class: 'answer-error', hidden: true });
+      r.answerEl = el('section', { class: 'answer', 'aria-live': 'polite' },
+        el('header', { class: 'answer-head' }, el('span', { class: 'answer-title' }, 'Answer'), r.aStatus, r.aActions),
+        r.aSay,
+        r.aMore,
+        r.aError,
+      );
+      r.li.append(r.answerEl);
+    }
+    const streaming = a.status === 'streaming';
+    const active = S.streams.get(blockId);
+    const { say, more } = splitAnswer(a.text || '');
+    r.btn.disabled = Boolean(active) || !caps.sample;
+    r.aStatus.replaceChildren();
+    if (streaming && !a.text) r.aStatus.append(el('span', { class: 'spinner', 'aria-hidden': 'true' }), PHASE.thinking);
+    else if (streaming) r.aStatus.append(el('span', { class: 'spinner', 'aria-hidden': 'true' }), more ? 'Adding more context…' : 'Writing…');
+    else if (a.status === 'stopped') r.aStatus.textContent = 'Stopped';
+    else if (a.status === 'done') r.aStatus.textContent = `${fmtTime(a.finishedAt || a.createdAt)}${a.truncated ? ' · truncated' : ''}`;
+    r.aActions.replaceChildren();
+    if (streaming && active) {
+      r.aActions.append(el('button', { type: 'button', onclick: () => active.abort() }, 'Stop'));
+    } else if (!streaming) {
+      if (say) {
+        r.aActions.append(el('button', {
+          type: 'button',
+          title: 'Copy the answer',
+          onclick: () => {
+            navigator.clipboard.writeText(say).then(() => toast('Answer copied'), () => {
+              const range = document.createRange();
+              range.selectNodeContents(r.aSay);
+              const sel = getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+              toast('Text selected: copy it with Ctrl/⌘ + C');
+            });
+          },
+        }, 'Copy'));
+      }
+      r.aActions.append(
+        el('button', { type: 'button', onclick: () => findAnswer(blockId, { regenerate: true }) }, 'Regenerate'),
+        el('button', { type: 'button', title: 'Close and delete the answer', 'aria-label': 'Close the answer', onclick: () => deleteAnswer(blockId) }, '✕'),
+      );
+    }
+    r.aSay.innerHTML = renderMarkdown(say);
+    r.aSay.hidden = !say;
+    r.aMoreBody.innerHTML = renderMarkdown(more);
+    r.aMore.hidden = !more;
+    if (streaming && a.text) {
+      const target = more ? r.aMoreBody : r.aSay;
+      const last = target.lastElementChild || target;
+      (last.tagName === 'UL' || last.tagName === 'OL' ? last.lastElementChild || last : last).append(el('span', { class: 'cursor' }));
+    }
+    r.aError.hidden = a.status !== 'error';
+    r.aError.textContent = a.error || 'Error.';
+  }
+
+  // Block menu: rename the speaker, move the block to someone else, edit the text.
+  function openBlockMenu(blockId, anchor) {
+    const s = S.session;
+    const block = S.blocks.find((b) => b.id === blockId);
+    if (!block) return;
+    const current = speakerById(block.speakerId);
+    const menu = $('#blockMenu');
+    const name = el('input', { class: 'input', type: 'text', value: current?.name || '', maxlength: '60', 'aria-label': 'Speaker name' });
+    const rename = () => {
+      const v = name.value.trim();
+      if (current && v && v !== current.name) updateSpeaker(current.id, { name: v });
+      closeMenu();
+    };
+    name.addEventListener('keydown', (e) => { if (e.key === 'Enter') rename(); });
+    menu.replaceChildren(
+      current ? el('div', { class: 'pop-label' }, 'Rename') : null,
+      current ? el('div', { class: 'pop-rename' }, name, el('button', { class: 'btn btn-small btn-primary', type: 'button', onclick: rename }, 'OK')) : null,
+      el('div', { class: 'pop-label' }, 'This turn belongs to'),
+      ...s.speakers.map((sp) => el('button', {
+        class: `pop-item${sp.id === block.speakerId ? ' current' : ''}`,
+        type: 'button',
+        role: 'menuitem',
+        onclick: () => { closeMenu(); reassign(blockId, sp.id); },
+      }, el('span', { class: 'dot', style: `background:${sp.color}` }), sp.name, sp.isMe ? ' (me)' : '')),
+      el('button', { class: 'pop-item', type: 'button', role: 'menuitem', onclick: () => { closeMenu(); const sp = addSpeaker(); reassign(blockId, sp.id); } }, '+ New speaker'),
+      el('div', { class: 'pop-label' }, 'Text'),
+      el('button', { class: 'pop-item', type: 'button', role: 'menuitem', onclick: () => { closeMenu(); editBlock(blockId); } }, 'Fix the text'),
+    );
+    menu.hidden = false;
+    const rect = anchor.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(rect.left, innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${rect.bottom + 6 + menu.offsetHeight > innerHeight ? Math.max(8, rect.top - menu.offsetHeight - 6) : rect.bottom + 6}px`;
+    setTimeout(() => name.select(), 0);
+  }
+  function closeMenu() {
+    $('#blockMenu').hidden = true;
+  }
+  function editBlock(blockId) {
+    const block = S.blocks.find((b) => b.id === blockId);
+    const r = blockEls.get(blockId);
+    if (!block || !r) return;
+    const area = el('textarea', { class: 'input', rows: '3', 'aria-label': 'Turn text' });
+    area.value = block.text;
+    const done = (save) => {
+      if (save && area.value.trim()) {
+        block.text = area.value.trim();
+        block.edited = true;
+        saveChunkOf(block);
+      }
+      editor.replaceWith(r.text);
+      upsertBlock(block);
+    };
+    const editor = el('div', { class: 'block-edit' }, area, el('div', { class: 'row' },
+      el('button', { class: 'btn btn-small btn-ghost', type: 'button', onclick: () => done(false) }, 'Cancel'),
+      el('button', { class: 'btn btn-small btn-primary', type: 'button', onclick: () => done(true) }, 'Save'),
+    ));
+    r.text.replaceWith(editor);
+    area.focus();
+  }
+
+  function addSpeaker(name) {
+    const s = S.session;
+    const used = new Set(s.speakers.map((x) => x.name));
+    let n = 1;
+    while (used.has(`Speaker ${n}`)) n += 1;
+    const taken = new Set(s.speakers.map((x) => x.color));
+    const color = COLORS.find((c) => !taken.has(c)) || COLORS[s.speakers.length % COLORS.length];
+    const sp = { id: newId('spk'), name: name || `Speaker ${n}`, color, isMe: false };
+    s.speakers.push(sp);
+    saveSession(0);
+    renderSpeakerChips();
+    renderSpeakersPanel();
+    return sp;
+  }
+  function updateSpeaker(id, patch) {
+    const s = S.session;
+    const sp = s.speakers.find((x) => x.id === id);
+    if (!sp) return;
+    if (patch.isMe) for (const x of s.speakers) x.isMe = false;
+    Object.assign(sp, patch);
+    saveSession(0);
+    renderSpeakerChips();
+    refreshAllBlocks();
+    renderSpeakersPanel();
+  }
+  async function mergeSpeaker(fromId, intoId) {
+    const s = S.session;
+    const from = speakerById(fromId);
+    const into = speakerById(intoId);
+    if (!from || !into) return;
+    const ok = await askConfirm('Merge the speakers?', `All turns by «${from.name}» will move to «${into.name}».`, 'Merge');
+    if (!ok) {
+      renderSpeakersPanel();
+      return;
+    }
+    for (const b of S.blocks) if (b.speakerId === fromId) b.speakerId = intoId;
+    if (from.isMe) into.isMe = true;
+    s.speakers = s.speakers.filter((x) => x.id !== fromId);
+    if (s.currentSpeakerId === fromId) s.currentSpeakerId = intoId;
+    saveAllChunks();
+    saveSession(0);
+    renderSpeakerChips();
+    refreshAllBlocks();
+    renderSpeakersPanel();
+  }
+
+  function renderSpeakersPanel() {
+    const s = S.session;
+    const list = $('#speakerList');
+    if (!s) {
+      list.replaceChildren();
+      return;
+    }
+    const counts = new Map();
+    for (const b of S.blocks) counts.set(b.speakerId, (counts.get(b.speakerId) || 0) + 1);
+    renderLiveStatus();
+    list.replaceChildren(...s.speakers.map((sp) => {
+      const name = el('input', { class: 'input', type: 'text', value: sp.name, maxlength: '60', 'aria-label': 'Name' });
+      name.addEventListener('change', () => name.value.trim() && updateSpeaker(sp.id, { name: name.value.trim() }));
+      const color = el('input', { type: 'color', value: sp.color, 'aria-label': 'Colour' });
+      color.addEventListener('change', () => updateSpeaker(sp.id, { color: color.value }));
+      const me = el('input', { type: 'checkbox', checked: sp.isMe });
+      me.addEventListener('change', () => updateSpeaker(sp.id, { isMe: me.checked }));
+      const others = s.speakers.filter((o) => o.id !== sp.id);
+      const merge = el('select', { class: 'select', 'aria-label': 'Merge with' }, el('option', { value: '' }, 'Merge with…'), ...others.map((o) => el('option', { value: o.id }, o.name)));
+      merge.addEventListener('change', () => merge.value && mergeSpeaker(sp.id, merge.value));
+      const n = counts.get(sp.id) || 0;
+      return el('li', { class: 'speaker-row' }, color, name,
+        el('div', { class: 'speaker-sub' },
+          el('label', {}, me, 'This is me'),
+          el('span', {}, `${n} turn${n === 1 ? '' : 's'}`),
+          others.length ? merge : null,
+        ));
+    }));
+  }
+
+  function renderContext() {
+    const c = S.session?.context;
+    $('#ctxTopic').textContent = c?.topic || '—';
+    renderLiveStatus();
+    const body = $('#ctxBody');
+    body.replaceChildren();
+    const auto = liveOn();
+    if (!c?.summary) {
+      body.append(el('p', { class: 'hint' }, !caps.sample
+        ? 'The context needs access to Claude, which is not available in this view.'
+        : auto
+          ? 'While you listen, Claude Haiku 5.5 updates the topic, the summary, the key points and the open questions here.'
+          : 'Press «Refresh» whenever you like: Claude summarises the conversation, the key points and the open questions.'));
+      return;
+    }
+    const section = (title, content) => el('section', { class: 'ctx-section' }, el('h3', {}, title), content);
+    const list = (items) => el('ul', {}, ...items.map((i) => el('li', {}, i)));
+    body.append(el('p', { class: 'hint' }, `Updated at ${fmtTime(c.updatedAt)}${auto ? ' · updates itself while you listen' : ''}`));
+    body.append(section('Summary', el('p', {}, c.summary)));
+    if (c.key_points?.length) body.append(section('Key points', list(c.key_points)));
+    if (c.open_questions?.length) body.append(section('Open questions', list(c.open_questions)));
+    if (c.participants?.length) body.append(section('Participants', list(c.participants.map((p) => `${p.name}: ${p.role}`))));
+  }
+
+  function renderDocuments(busy = []) {
+    const s = S.session;
+    const docs = s?.docs || [];
+    $('#docList').replaceChildren(
+      ...docs.map((d) => el('li', { class: 'doc-item' },
+        el('span', { class: 'doc-icon' }, d.kind === 'note' ? 'NOTE' : (d.name.split('.').pop() || 'DOC').slice(0, 4).toUpperCase()),
+        el('div', { class: 'doc-main' },
+          el('button', { class: 'doc-name', type: 'button', title: 'Show the text', onclick: () => previewDocument(d) }, d.name),
+          el('div', { class: 'doc-meta' }, `${d.chars.toLocaleString('en-GB')} characters`),
+        ),
+        el('button', { class: 'icon-btn', type: 'button', title: 'Delete', 'aria-label': `Delete ${d.name}`, onclick: () => deleteDocument(d) }, '✕'),
+      )),
+      ...busy.map((name) => el('li', { class: 'doc-item busy' }, el('span', { class: 'doc-icon' }, '…'), el('div', { class: 'doc-main' }, el('div', { class: 'doc-name' }, name), el('div', { class: 'doc-meta' }, 'Reading the file…')))),
+    );
+    const total = docs.reduce((n, d) => n + (d.chars || 0), 0);
+    $('#docInfo').textContent = !docs.length ? '' : total > DOCS_FULL_CHARS
+      ? `Total ${total.toLocaleString('en-GB')} characters: for each question Claude receives the most relevant excerpts.`
+      : `Total ${total.toLocaleString('en-GB')} characters: Claude reads them in full for every question.`;
+  }
+
+  function renderOptions() {
+    const s = S.session;
+    if (!s) return;
+    langChips($('#optLanguages'), s.languages, listening());
+    const select = $('#optAnswerLanguage');
+    select.replaceChildren(el('option', { value: 'auto' }, 'Same as the conversation'), ...LANGS.map((l) => el('option', { value: l.code }, l.label)));
+    select.value = s.settings.answerLanguage || 'auto';
+    for (const b of document.querySelectorAll('#optMode button')) b.classList.toggle('active', b.dataset.mode === s.settings.answerMode);
+    $('#modeHint').textContent = (MODES[s.settings.answerMode] || MODES.fast).hint;
+    $('#optLive').checked = s.settings.liveAnalysis !== false;
+    $('#optLive').disabled = !caps.sample;
+    if (document.activeElement !== $('#optInstructions')) $('#optInstructions').value = s.settings.instructions || '';
+    $('#exportBtn').hidden = !caps.downloads;
+  }
+
+  function renderPanel() {
+    for (const t of document.querySelectorAll('.tab')) {
+      const on = t.dataset.tab === S.tab;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', String(on));
+    }
+    for (const b of document.querySelectorAll('.tab-body')) b.hidden = b.dataset.body !== S.tab;
+    $('#panel').style.visibility = S.session ? '' : 'hidden';
+    if (!S.session) return;
+    renderContext();
+    renderSpeakersPanel();
+    renderDocuments();
+    renderOptions();
+  }
+
+  function closeDrawers() {
+    $('#sessionsPane').classList.remove('open');
+    $('#panel').classList.remove('open');
+    $('#scrim').hidden = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // Events
+  // -------------------------------------------------------------------------
+  $('#newSessionBtn').addEventListener('click', openNewDialog);
+  for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => b.closest('dialog').close());
+  $('#newForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const languages = [...document.querySelectorAll('#newLanguages input:checked')].map((i) => i.value);
+    if (!languages.length) {
+      $('#newError').textContent = 'Choose at least one language.';
+      $('#newError').hidden = false;
+      return;
+    }
+    $('#newDialog').close();
+    await createSession({ title: $('#newTitle').value.trim().slice(0, 120), languages, instructions: $('#newInstructions').value.trim() });
+  });
+
+  $('#recBtn').addEventListener('click', () => {
+    if (listening()) stopDictation().then(() => scheduleLive(true)); // settle the last phrases
+    else startDictation();
+  });
+
+  $('#titleInput').addEventListener('change', () => {
+    const s = S.session;
+    const v = $('#titleInput').value.trim();
+    if (!s || !v) {
+      $('#titleInput').value = s?.title || '';
+      return;
+    }
+    s.title = v.slice(0, 120);
+    saveSession(0);
+    renderSessionList();
+  });
+  $('#titleInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.currentTarget.blur(); });
+
+  $('#composer').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = $('#composerInput');
+    addTypedBlock(input.value);
+    input.value = '';
+  });
+
+  $('#transcript').addEventListener('scroll', () => {
+    S.autoScroll = nearBottom();
+    if (S.autoScroll) $('#jumpBtn').hidden = true;
+  });
+  $('#jumpBtn').addEventListener('click', () => {
+    S.autoScroll = true;
+    $('#jumpBtn').hidden = true;
+    scrollToBottom(true);
+  });
+
+  for (const t of document.querySelectorAll('.tab')) {
+    t.addEventListener('click', () => {
+      S.tab = t.dataset.tab;
+      store('tab', S.tab);
+      renderPanel();
+    });
+  }
+  $('#ctxBtn').addEventListener('click', () => runLive({ manual: true }));
+  $('#attributeBtn').addEventListener('click', reattribute);
+  $('#optLive').addEventListener('change', (e) => {
+    S.session.settings.liveAnalysis = e.target.checked;
+    saveSession(0);
+    renderContext();
+    if (e.target.checked) scheduleLive();
+  });
+  $('#addSpeakerBtn').addEventListener('click', () => S.session && addSpeaker());
+  $('#exportBtn').addEventListener('click', exportMarkdown);
+  $('#deleteSessionBtn').addEventListener('click', deleteSession);
+
+  $('#optLanguages').addEventListener('change', () => {
+    const s = S.session;
+    const langs = [...document.querySelectorAll('#optLanguages input:checked')].map((i) => i.value);
+    if (!langs.length) {
+      toast('At least one language is needed.');
+      renderOptions();
+      return;
+    }
+    s.languages = langs;
+    if (!langs.includes(S.lang)) S.lang = langs[0];
+    saveSession(0);
+    renderLangChips();
+    renderSessionList();
+  });
+  $('#optAnswerLanguage').addEventListener('change', (e) => {
+    S.session.settings.answerLanguage = e.target.value;
+    saveSession(0);
+  });
+  for (const b of document.querySelectorAll('#optMode button')) {
+    b.addEventListener('click', () => {
+      S.session.settings.answerMode = b.dataset.mode;
+      saveSession(0);
+      renderOptions();
+    });
+  }
+  let instrTimer;
+  $('#optInstructions').addEventListener('input', (e) => {
+    clearTimeout(instrTimer);
+    instrTimer = setTimeout(() => {
+      S.session.settings.instructions = e.target.value;
+      saveSession(0);
+    }, 700);
+  });
+
+  const dropzone = $('#dropzone');
+  $('#fileInput').addEventListener('change', (e) => {
+    uploadFiles([...e.target.files]);
+    e.target.value = '';
+  });
+  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    uploadFiles([...e.dataTransfer.files]);
+  });
+  $('#addNoteBtn').addEventListener('click', async () => {
+    const text = cleanText($('#noteText').value);
+    if (!S.session || !text) {
+      toast('Write or paste some text.');
+      return;
+    }
+    try {
+      await addDocument($('#noteTitle').value.trim() || `Note ${S.session.docs.length + 1}`, text, 'note');
+      $('#noteText').value = '';
+      $('#noteTitle').value = '';
+      $('#pasteBox').open = false;
+      renderDocuments();
+      toast('Text added');
+    } catch (err) {
+      dbProblem(err);
+    }
+  });
+
+  $('#sessionsToggle').addEventListener('click', () => {
+    $('#sessionsPane').classList.add('open');
+    $('#scrim').hidden = false;
+  });
+  $('#panelToggle').addEventListener('click', () => {
+    $('#panel').classList.add('open');
+    $('#scrim').hidden = false;
+  });
+  $('#scrim').addEventListener('click', closeDrawers);
+
+  document.addEventListener('mousedown', (e) => {
+    const menu = $('#blockMenu');
+    if (!menu.hidden && !menu.contains(e.target) && !e.target.closest('.speaker-pill')) closeMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+    if (!S.session || e.target.closest?.('input, textarea, select, dialog')) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      const target = [...S.blocks].reverse().find((b) => b.text.trim() && !speakerById(b.speakerId)?.isMe);
+      if (target && !S.streams.has(target.id)) findAnswer(target.id);
+      return;
+    }
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+      const sp = S.session.speakers[Number(e.key) - 1];
+      if (sp) setSpeaker(sp.id);
+    }
+  });
+  addEventListener('pagehide', () => { flushAll(); });
+
+  // -------------------------------------------------------------------------
+  // Start
+  // -------------------------------------------------------------------------
+  async function init() {
+    renderAll();
+    const use = (name) => (window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null));
+    const [db, user, dictation, sample, downloads, permissions] = await Promise.all(
+      ['db', 'user', 'dictation', 'sample', 'downloads', 'permissions'].map(use),
+    );
+    Object.assign(caps, { db, user, dictation, sample, downloads, permissions });
+    if (user && db) uid = await user.id().catch(() => null);
+    if (dictation) bindDictation(dictation);
+    if (!persistent()) S.notes.push('Saving is not available in this view: open the page on claude.ai with your account to keep sessions.');
+    if (!dictation) S.notes.push('Microphone transcription works in Chrome or Edge and in the Claude desktop app. Here you can type turns by hand.');
+    if (!sample) S.notes.push('Claude cannot be reached in this view: «Find the answer» and the context are not available.');
+    await loadSessions();
+    S.ready = true;
+    const last = store('session');
+    const initial = S.sessions.find((s) => s.id === last) || S.sessions[0];
+    if (initial) await openSession(initial.id);
+    else {
+      renderAll();
+      openNewDialog();
+    }
+  }
+
+  init();
+})();
+</script>

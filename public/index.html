@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transcriptor</title>
+  <meta name="description" content="Real-time meeting assistant: live transcription with speaker labels and AI answers.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='13' y='6' width='6' height='13' rx='3' fill='white'/%3E%3Cpath d='M9 15a7 7 0 0 0 14 0M16 22v4' stroke='white' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Sessions -->
+    <aside class="sidebar" id="sidebar" aria-label="Sessions">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Transcriptor</span>
+        <button class="icon-btn collapse-btn" id="sidebarCollapse" type="button" title="Close the sessions menu" aria-label="Close the sessions menu">«</button>
+      </div>
+      <div class="resizer resizer-right" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="Width of the sessions menu: drag, or use the arrow keys" tabindex="0" title="Drag to widen or narrow · double-click: normal width"></div>
+      <button class="btn btn-primary btn-block" id="newSessionBtn" type="button">+ New session</button>
+      <div class="side-tools">
+        <input class="input" id="sessionSearch" type="search" placeholder="Search titles and transcripts…" aria-label="Search sessions" autocomplete="off">
+        <div class="side-row">
+          <select class="select" id="sessionSort" aria-label="Sort sessions by">
+            <option value="updated">Last modified</option>
+            <option value="created">Date created</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="duration">Duration</option>
+            <option value="blocks">Turns</option>
+          </select>
+          <button class="btn btn-small" id="newFolderBtn" type="button" title="Create a folder">+ Folder</button>
+        </div>
+      </div>
+      <nav class="session-list" id="sessionList" aria-label="Sessions and folders"></nav>
+      <div class="sidebar-foot">
+        <button class="btn btn-ghost btn-block" id="settingsBtn" type="button">Settings and API keys</button>
+        <p class="app-version" id="appVersion" hidden></p>
+      </div>
+    </aside>
+
+    <!-- Transcript -->
+    <main class="main" id="main">
+      <header class="topbar">
+        <button class="icon-btn only-narrow" id="sidebarToggle" type="button" aria-label="Show sessions">☰</button>
+        <div class="title-wrap">
+          <input class="session-title" id="sessionTitle" type="text" aria-label="Session title" maxlength="120" disabled>
+          <div class="session-langs" id="sessionLangs"></div>
+        </div>
+        <div class="rec-controls" id="recControls">
+          <select id="audioSource" class="select" aria-label="Where the conversation takes place">
+            <option value="room">In person (microphone)</option>
+            <option value="speakers">Call on speakers</option>
+            <option value="headphones">Call with headphones</option>
+          </select>
+          <div class="meter" aria-hidden="true"><div class="meter-fill" id="meterFill"></div></div>
+          <span class="rec-time" id="recTime" aria-live="polite"></span>
+          <button class="btn btn-ghost" id="pauseBtn" type="button" hidden>Pause</button>
+          <button class="btn btn-record" id="recordBtn" type="button" disabled>
+            <span class="rec-dot" aria-hidden="true"></span><span id="recordLabel">Start</span>
+          </button>
+        </div>
+        <button class="icon-btn only-narrow-panel" id="panelToggle" type="button" aria-label="Show panel">☷</button>
+      </header>
+
+      <div class="view-bar" id="viewBar" hidden>
+        <div class="view-tabs" role="tablist" aria-label="Session section">
+          <button class="view-tab active" role="tab" type="button" data-view="transcript" aria-selected="true">Transcript</button>
+          <button class="view-tab" role="tab" type="button" data-view="recap" aria-selected="false">Summary <span class="view-dot" id="recapDot" hidden></span></button>
+        </div>
+        <label class="translate-ctl" title="Each turn is translated by Claude Haiku 5.5 while people speak: a few cents per hour of conversation, requires the Anthropic API key.">
+          <span>Live translation</span>
+          <select class="select" id="translateSelect" aria-label="Live translation"></select>
+        </label>
+        <button class="btn btn-small btn-ghost" id="subtitlesBtn" type="button" aria-pressed="false" title="The live transcript in a small always-on-top window, like subtitles: it stays visible while you use other pages and apps. Move and resize it as you like.">Subtitles</button>
+        <a class="btn btn-small btn-ghost" id="downloadTxtBtn" href="#" download title="Download the transcript as plain text: only what was said, without the answers">Download text (.txt)</a>
+      </div>
+
+      <div class="live-controls" id="liveControls" hidden>
+        <div class="group" id="langGroup" aria-label="Transcription language"></div>
+        <div class="group" id="speakerGroup" aria-label="Who is speaking"></div>
+        <span class="voice-chip" id="voiceChip" hidden></span>
+      </div>
+
+      <div class="banners" id="banners" aria-live="polite"></div>
+
+      <section class="transcript" id="transcript" aria-label="Transcript">
+        <div class="bilingual-head" id="bilingualHead" hidden><span>Original</span><span id="bilingualTarget">Translation</span></div>
+        <ol class="turns" id="turns"></ol>
+        <div class="live-row" id="liveRow" hidden></div>
+        <div class="empty" id="emptyState"></div>
+      </section>
+      <button class="jump-btn" id="jumpBtn" type="button" hidden>↓ Back to live</button>
+
+      <section class="assistant" id="assistant" aria-label="Assistant" hidden>
+        <div class="assistant-resize" id="assistantResize" role="separator" aria-orientation="horizontal" aria-label="Assistant height" tabindex="0" title="Drag to enlarge or shrink · double-click: normal size"></div>
+        <div class="assistant-head">
+          <button class="assistant-toggle" id="assistantToggle" type="button" aria-expanded="true">
+            <span class="assistant-title">Assistant</span>
+            <span class="assistant-sub">Claude Opus 5.5 · knows the transcript and the session documents</span>
+          </button>
+          <button class="btn btn-small btn-ghost" id="assistantClear" type="button" hidden>Clear</button>
+          <button class="btn btn-small btn-ghost" id="assistantMax" type="button" title="Enlarge the assistant (Esc to go back)">⤢ Enlarge</button>
+        </div>
+        <div class="assistant-log" id="assistantLog" aria-live="polite"></div>
+        <form class="assistant-form" id="assistantForm">
+          <textarea class="input assistant-input" id="assistantInput" rows="1" placeholder="Ask something about the conversation or the documents… (Enter to send)"></textarea>
+          <button class="btn btn-primary" id="assistantSend" type="submit">Ask</button>
+        </form>
+      </section>
+
+      <section class="recap-view" id="recapView" aria-label="Summary" hidden>
+        <div class="recap-inner">
+          <div class="recap-part" id="recapSummary"></div>
+          <div class="recap-part recap-notes">
+            <div class="recap-head">
+              <h2>Personal notes</h2>
+              <span class="recap-meta" id="notesStatus" aria-live="polite"></span>
+            </div>
+            <p class="hint">Anything you want to add yourself: impressions, to-dos, details to remember. They save automatically and the AI never changes them.</p>
+            <textarea class="input notes-input" id="notesText" rows="6" placeholder="Write your notes here…"></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Side panel -->
+    <aside class="panel" id="panel" aria-label="Session details">
+      <div class="resizer resizer-left" id="panelResizer" role="separator" aria-orientation="vertical" aria-label="Panel width: drag, or use the arrow keys" tabindex="0" title="Drag to widen or narrow · double-click: normal width"></div>
+      <div class="panel-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active ai-only" role="tab" data-tab="context" type="button">Context</button>
+          <button class="tab" role="tab" data-tab="speakers" type="button">Speakers</button>
+          <button class="tab ai-only" role="tab" data-tab="documents" type="button">Documents</button>
+          <button class="tab" role="tab" data-tab="options" type="button">Options</button>
+        </div>
+        <button class="icon-btn collapse-btn" id="panelCollapse" type="button" title="Close the panel" aria-label="Close the panel">»</button>
+      </div>
+
+      <div class="tab-body" data-body="context">
+        <div class="ctx-head">
+          <div>
+            <div class="eyebrow">Current topic</div>
+            <h2 class="ctx-topic" id="ctxTopic">—</h2>
+          </div>
+          <button class="btn btn-small" id="ctxRefresh" type="button" title="Rebuild the context from the whole transcript">Refresh</button>
+        </div>
+        <div class="ctx-meta" id="ctxMeta"></div>
+        <div id="ctxBody"></div>
+        <label class="switch-row">
+          <input type="checkbox" id="autoContext">
+          <span>Update automatically while recording</span>
+        </label>
+      </div>
+
+      <div class="tab-body" data-body="speakers" hidden>
+        <p class="hint">Rename the speakers and mark which one is you: the AI will better understand whom to answer. If a turn is assigned to the wrong person, click the name in the transcript.</p>
+        <ul class="speaker-list" id="speakerList"></ul>
+        <button class="btn btn-small" id="addSpeakerBtn" type="button">+ Add speaker</button>
+      </div>
+
+      <div class="tab-body" data-body="documents" hidden>
+        <p class="hint">Upload agendas, proposals, notes, spreadsheets, slides or screenshots: the AI uses them to find answers, along with web search.</p>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" multiple accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg,.webp,.gif,.heic,.txt,.md,.markdown,.html,.htm,.csv,.tsv,.json,.xml,.yaml,.yml,.srt,.vtt">
+          <strong>Drop files here</strong>
+          <span>or click to choose them · PDF, Word, Excel, PowerPoint, images, TXT, CSV</span>
+        </label>
+        <details class="paste-box" id="pasteBox">
+          <summary>Paste some text</summary>
+          <input class="input" id="noteTitle" type="text" placeholder="Title (e.g. Notes on the client)" maxlength="200">
+          <textarea class="input" id="noteText" rows="6" placeholder="Paste text, notes, a project brief here…"></textarea>
+          <button class="btn btn-small btn-primary" id="addNoteBtn" type="button">Add text</button>
+        </details>
+        <ul class="doc-list" id="docList"></ul>
+        <p class="hint" id="docInfo"></p>
+      </div>
+
+      <div class="tab-body" data-body="options" hidden>
+        <fieldset class="field">
+          <legend>Mode</legend>
+          <div class="segmented" id="optSessionMode">
+            <button type="button" data-session-mode="full">Full</button>
+            <button type="button" data-session-mode="transcription">Transcription only</button>
+          </div>
+          <p class="hint" id="optSessionModeHint"></p>
+        </fieldset>
+        <fieldset class="field">
+          <legend>Conversation languages</legend>
+          <div class="chips" id="optLanguages"></div>
+          <p class="hint" id="optLanguagesHint">Transcription recognises only these languages. They can be changed while recording is stopped.</p>
+        </fieldset>
+        <label class="field ai-only">
+          <span class="label">Language of the extra context and briefing</span>
+          <select class="select" id="optAnswerLanguage"></select>
+          <span class="hint">The suggested reply is always in the language of the conversation.</span>
+        </label>
+        <fieldset class="field ai-only">
+          <legend>Answers</legend>
+          <div class="segmented" id="optMode">
+            <button type="button" data-mode="fast">Fast</button>
+            <button type="button" data-mode="balanced">Balanced</button>
+            <button type="button" data-mode="deep">Deep</button>
+          </div>
+        </fieldset>
+        <label class="switch-row ai-only">
+          <input type="checkbox" id="optWebSearch">
+          <span>Web search when needed</span>
+        </label>
+        <label class="switch-row free-only">
+          <input type="checkbox" id="optVoiceId">
+          <span>Recognise voices and create a speaker for each new voice (free, on your computer, experimental)</span>
+        </label>
+        <label class="switch-row ai-only">
+          <input type="checkbox" id="optAutoRecap">
+          <span>Automatic summary when recording stops (Claude Haiku 5.5, less than a cent per hour)</span>
+        </label>
+        <label class="field ai-only">
+          <span class="label">Instructions for the AI</span>
+          <textarea class="input" id="optInstructions" rows="5" placeholder="E.g. I am Acme’s account manager presenting the proposal to the client. Keep answers concise."></textarea>
+        </label>
+        <label class="field ai-only">
+          <span class="label">Key terms to recognise</span>
+          <textarea class="input" id="optKeyterms" rows="2" placeholder="Names, companies, technical terms, comma-separated"></textarea>
+          <span class="hint">They apply from the next recording.</span>
+        </label>
+        <label class="field">
+          <span class="label">Folder</span>
+          <select class="select" id="optFolder"></select>
+        </label>
+        <div class="option-actions">
+          <a class="btn btn-small" id="exportTxtBtn" href="#" download>Download text (.txt)</a>
+          <a class="btn btn-small" id="exportBtn" href="#" download>Export all (.md)</a>
+          <button class="btn btn-small btn-danger" id="deleteSessionBtn" type="button">Delete session</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- New session -->
+  <dialog class="modal" id="newSessionDialog">
+    <form method="dialog" class="modal-card" id="newSessionForm">
+      <h2>New transcription session</h2>
+      <label class="field">
+        <span class="label">Title</span>
+        <input class="input" name="title" type="text" maxlength="120" placeholder="E.g. Acme call – Project review">
+      </label>
+      <fieldset class="field">
+        <legend>Languages that will be spoken</legend>
+        <div class="chips" id="newLanguages"></div>
+        <p class="hint">Transcription will look for words only in the chosen languages: the narrower, the more accurate. A single language gives the best accuracy.</p>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Mode</legend>
+        <div class="mode-options">
+          <label class="mode-option">
+            <input type="radio" name="mode" value="full" checked>
+            <span><strong>Full</strong><small>Speakers recognised by voice, «Find the answer», live context and web search. Pay as you go: about $1.70 per hour.</small></span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="transcription">
+            <span><strong>Transcription only</strong><small>Free: transcribes with the browser’s speech recognition (Chrome or Edge), no API keys. You pick who is speaking.</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <label class="field" id="newInstructionsField">
+        <span class="label">Instructions for the AI <span class="optional">(optional)</span></span>
+        <textarea class="input" name="instructions" rows="3" placeholder="E.g. I am presenting the project. Keep answers short."></textarea>
+      </label>
+      <label class="field">
+        <span class="label">Folder</span>
+        <select class="select" name="folderId" id="newFolder"></select>
+      </label>
+      <p class="form-error" id="newSessionError" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" value="cancel" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Create session</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog class="modal" id="settingsDialog">
+    <form method="dialog" class="modal-card" id="settingsForm">
+      <h2>Settings</h2>
+      <p class="hint">Keys are saved only on this computer (in the <code>data/</code> folder). Keys set in the <code>.env</code> file take precedence.</p>
+      <label class="field">
+        <span class="label">Transcription service</span>
+        <select class="select" name="sttProvider">
+          <option value="">Automatic (the first one with a key)</option>
+          <option value="soniox">Soniox — recommended: limited to the chosen languages</option>
+          <option value="deepgram">Deepgram</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="label">Soniox API key <span class="key-state" data-key="soniox"></span></span>
+        <input class="input" name="sonioxApiKey" type="password" autocomplete="off" placeholder="Leave empty to keep it unchanged">
+      </label>
+      <label class="field">
+        <span class="label">Deepgram API key <span class="key-state" data-key="deepgram"></span></span>
+        <input class="input" name="deepgramApiKey" type="password" autocomplete="off" placeholder="Leave empty to keep it unchanged">
+      </label>
+      <label class="field">
+        <span class="label">Anthropic API key (Claude) <span class="key-state" data-key="ai"></span></span>
+        <input class="input" name="anthropicApiKey" type="password" autocomplete="off" placeholder="Leave empty to keep it unchanged">
+      </label>
+      <p class="form-error" id="settingsError" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Close</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Document preview -->
+  <dialog class="modal modal-wide" id="docDialog">
+    <div class="modal-card">
+      <h2 id="docDialogTitle"></h2>
+      <pre class="doc-preview" id="docDialogText"></pre>
+      <img class="doc-image" id="docDialogImage" alt="" hidden>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Speaker, session and folder menus -->
+  <div class="popover" id="speakerMenu" hidden role="menu"></div>
+  <div class="popover" id="listMenu" hidden role="menu"></div>
+
+  <!-- Folder name -->
+  <dialog class="modal" id="folderDialog">
+    <form method="dialog" class="modal-card" id="folderForm">
+      <h2 id="folderDialogTitle">New folder</h2>
+      <label class="field">
+        <span class="label">Name</span>
+        <input class="input" name="name" type="text" maxlength="80" required placeholder="E.g. Clients 2026">
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
