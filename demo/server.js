@@ -77,7 +77,7 @@ if (isMain) {
   console.log(`
   Transcriptor offline demo: ${demo.url}
 
-  Open it in Chrome, Edge or Firefox and press Start: a scripted, fictitious
+  Open it in Chrome or Edge and press Start: a scripted, fictitious
   meeting is transcribed live. Then try «Find the answer» on a question, the
   Assistant chat and the Summary (written when you press Stop).
   No microphone and no API keys: local stand-ins replace Soniox and Claude.
