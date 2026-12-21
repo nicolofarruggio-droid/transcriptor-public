@@ -8,7 +8,7 @@
 // `text` carries its own spacing (Soniox sends spaces as separate tokens,
 // the Deepgram adapter prefixes every word with a space), so concatenating
 // token texts in order rebuilds the transcript.
-import { newId, createSpeaker } from './store.js';
+import { newId, createSpeaker } from './speakers.js';
 
 const SPECIAL_TOKEN = /^<[a-z]+>$/i; // <end>, <fin>
 const PUNCTUATION_ONLY = /^[.,;:!?…)\]}"'»”’%]+$/;

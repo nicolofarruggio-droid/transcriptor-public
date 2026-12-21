@@ -6,7 +6,7 @@
 // While recording, audio is forwarded to the speech-to-text provider and the
 // returned tokens are assembled into transcript blocks.
 import { getSttProvider } from './config.js';
-import { createSpeaker } from './store.js';
+import { createSpeaker } from './speakers.js';
 import { VoiceTracker, loadVoiceEngine } from './voices.js';
 
 // «Transcription only»: a phrase still being recognized with this many words has

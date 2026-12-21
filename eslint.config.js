@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/', 'data/', 'test-results/', 'playwright-report/'],
+    ignores: ['node_modules/', 'data/', 'data-demo/', '_site/', 'test-results/', 'playwright-report/'],
   },
   js.configs.recommended,
   {
@@ -17,13 +17,18 @@ export default [
   },
   {
     // Server, tooling and tests run in Node (ES modules, see package.json "type").
-    files: ['server/**/*.js', 'scripts/**/*.js', 'test/**/*.js', 'eslint.config.js'],
+    files: ['server/**/*.js', 'scripts/**/*.js', 'test/**/*.js', 'demo/**/*.js', 'eslint.config.js'],
     languageOptions: { globals: globals.node },
   },
   {
     // Browser UI, loaded as ES modules without a build step.
     files: ['public/**/*.js'],
     ignores: ['public/pcm-worklet.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    // The static demo's in-browser backend (GitHub Pages).
+    files: ['demo/browser-backend.js'],
     languageOptions: { globals: globals.browser },
   },
   {

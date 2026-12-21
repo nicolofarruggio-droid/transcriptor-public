@@ -709,14 +709,16 @@ function validSettings(input) {
 function isAllowedHost(req) {
   if (!LOOPBACK_HOSTS.has(config.host)) return true; // explicitly exposed (e.g. HOST=0.0.0.0)
   const host = (req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
-  return LOOPBACK_HOSTS.has(host);
+  return LOOPBACK_HOSTS.has(host) || config.allowedHosts.includes(host);
 }
 
 function isSameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
   try {
-    return new URL(origin).host === req.headers.host;
+    const url = new URL(origin);
+    // A forwarding proxy (e.g. GitHub Codespaces) may rewrite the Host header.
+    return url.host === req.headers.host || config.allowedHosts.includes(url.hostname.toLowerCase());
   } catch {
     return false;
   }

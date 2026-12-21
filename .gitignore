@@ -1,5 +1,7 @@
 node_modules/
 data/
+data-demo/
+_site/
 .env
 *.log
 test-results/

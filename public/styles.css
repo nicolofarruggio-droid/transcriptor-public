@@ -181,6 +181,7 @@ textarea.input { resize: vertical; min-height: 60px; }
   background: var(--warn-soft); color: var(--warn); font-size: 14px;
 }
 .banner.error { background: var(--danger-soft); color: var(--danger); }
+.banner.demo { background: var(--accent-soft); color: var(--text); }
 .banner .grow { flex: 1; }
 .banner button { flex: none; }
 

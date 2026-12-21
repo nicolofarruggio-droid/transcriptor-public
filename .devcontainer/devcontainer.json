@@ -1,0 +1,24 @@
+{
+  // GitHub Codespaces / VS Code Dev Containers: Node LTS, dependencies installed,
+  // and the offline demo started on port 3000 (no API keys, no microphone).
+  "name": "Transcriptor",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci",
+  // Starts the demo each time the editor attaches; Ctrl+C stops it, `npm run demo` restarts it.
+  "postAttachCommand": "npm run demo",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Transcriptor demo",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md"]
+    },
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint"]
+    }
+  }
+}

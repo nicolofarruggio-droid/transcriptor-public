@@ -2,7 +2,7 @@
 // renderMarkdown() leaves <div class="diagram" data-kind data-source> where the
 // AI wrote a ```mermaid block (reasoning trees, mind maps, charts, timelines…)
 // or an ```svg block (a simple drawing). The libraries are served by this app
-// (/vendor/…), loaded the first time one is needed, so it works offline.
+// (vendor/…), loaded the first time one is needed, so it works offline.
 //
 // Answers are redrawn on every streamed word: what is drawn is kept by source,
 // so a finished diagram is put back at once instead of flickering.
@@ -10,6 +10,14 @@
 const drawn = new Map(); // kind + source -> {svg} | {error}
 const pending = new Map(); // kind + source -> Promise
 let counter = 0;
+
+/**
+ * The libraries are in `vendor/` next to the page: the Node server maps it to
+ * node_modules, the static demo (GitHub Pages) ships a copy.
+ */
+function vendorUrl(file) {
+  return new URL(`vendor/${file}`, document.baseURI).href;
+}
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -23,7 +31,7 @@ function loadScript(src) {
 
 let mermaidReady = null;
 function loadMermaid() {
-  mermaidReady ||= loadScript('/vendor/mermaid.min.js').then(() => {
+  mermaidReady ||= loadScript(vendorUrl('mermaid.min.js')).then(() => {
     const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
     window.mermaid.initialize({
       startOnLoad: false,
@@ -56,7 +64,7 @@ function loadMermaid() {
 
 let purifyReady = null;
 function loadPurify() {
-  purifyReady ||= loadScript('/vendor/purify.min.js').then(() => window.DOMPurify);
+  purifyReady ||= loadScript(vendorUrl('purify.min.js')).then(() => window.DOMPurify);
   return purifyReady;
 }
 

@@ -6,7 +6,7 @@ import { participantsText, transcriptLine } from '../format.js';
 import { describeAiError, fallbackParams, getAnthropic } from './client.js';
 import { CONTEXT_SCHEMA, contextSystemPrompt } from './prompts.js';
 
-const MIN_INTERVAL_MS = 15_000; // at most one automatic update every 15 s
+const MIN_INTERVAL_MS = Number(process.env.CONTEXT_INTERVAL_MS) || 15_000; // at most one automatic update every 15 s
 const MIN_NEW_CHARS = 160; // about a sentence of new conversation
 const FINAL_DELAY_MS = 1500; // after recording stops
 const MAX_NEW_CHARS = 60_000; // per update

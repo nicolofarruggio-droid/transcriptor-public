@@ -204,7 +204,7 @@ export class BrowserTranscriber {
   /** The audio as 16 kHz PCM, for the voice recognition (it never stops the transcription). */
   async openPcm(ctx, mix) {
     try {
-      await ctx.audioWorklet.addModule('/pcm-worklet.js');
+      await ctx.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));
       let tail = mix;
       if (ctx.sampleRate > PCM_RATE) {
         // Anti-aliasing before the worklet's downsampling.

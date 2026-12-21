@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # Includes the offline demo: `npm run demo` started as a child process and
+      # driven over HTTP and WebSocket, and the GitHub Pages build.
       - run: npm test
 
   e2e:
@@ -42,6 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      # Same command as locally: the whole suite, one file at a time.
+      # Same command as locally: the whole suite, one file at a time, including
+      # both offline demos (server and GitHub Pages) driven in Chromium.
       # No API keys: Soniox, Deepgram, Anthropic and the claude.ai runtime are mocked.
       - run: npm run test:e2e

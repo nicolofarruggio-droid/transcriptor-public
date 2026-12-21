@@ -19,9 +19,24 @@ const num = (value, fallback) => {
   return Number.isFinite(n) && n > 0 ? n : fallback;
 };
 
+const port = num(process.env.PORT, 3000);
+
+/**
+ * Host names that may reach the loopback-bound server besides localhost:
+ * ALLOWED_HOSTS (comma-separated) and, inside GitHub Codespaces, the
+ * forwarded address of the port (only the codespace's owner can open it).
+ */
+function allowedHosts() {
+  const list = (process.env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+  const { CODESPACE_NAME: name, GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: domain } = process.env;
+  if (name && domain) list.push(`${name}-${port}.${domain}`.toLowerCase());
+  return list;
+}
+
 export const config = {
-  port: num(process.env.PORT, 3000),
+  port,
   host: process.env.HOST || '127.0.0.1',
+  allowedHosts: allowedHosts(),
   dataDir: path.resolve(ROOT, process.env.DATA_DIR || 'data'),
 
   // Claude models: the most capable model writes the answers; a fast, light
@@ -44,6 +59,11 @@ export const config = {
   // larger collections are narrowed to the most relevant excerpts.
   fullDocsCharLimit: num(process.env.FULL_DOCS_CHAR_LIMIT, 600_000),
   maxUploadBytes: num(process.env.MAX_UPLOAD_MB, 25) * 1024 * 1024,
+
+  // Offline demo (`npm run demo`): local stand-ins replay a scripted meeting
+  // instead of Soniox/Deepgram and Anthropic, and the browser sends generated
+  // audio instead of opening the microphone.
+  demo: process.env.TRANSCRIPTOR_DEMO === '1',
 };
 
 export const SUPPORTED_LANGUAGES = [
@@ -139,6 +159,7 @@ export function publicConfig() {
       contextModel: config.contextModel,
     },
     docs: { fullCharLimit: config.fullDocsCharLimit },
+    demo: config.demo,
     version: VERSION,
   };
 }

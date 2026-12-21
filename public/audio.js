@@ -84,8 +84,15 @@ export class AudioCapture {
     this.node = null;
   }
 
-  /** @param {{withTabAudio:boolean}} opts */
-  async start({ withTabAudio }) {
+  /**
+   * @param {{withTabAudio:boolean, generated?:boolean}} opts  generated: the offline
+   *   demo, which sends audio made in the browser instead of opening the microphone
+   */
+  async start({ withTabAudio, generated = false }) {
+    if (generated) {
+      await this.startGenerated();
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error('The microphone is not available: open the app from http://localhost (or https) in Chrome, Edge or Firefox.');
     }
@@ -114,6 +121,30 @@ export class AudioCapture {
     await this.buildGraph(mic, display);
   }
 
+  /**
+   * The offline demo: a quiet tone whose loudness rises and falls like speech,
+   * generated in the browser and never played. It goes through the same
+   * worklet as the microphone, so the server receives real-time audio and the
+   * level meter moves; the demo's speech-to-text stand-in replays its script.
+   */
+  async startGenerated() {
+    const ctx = new AudioContext({ sampleRate: TARGET_RATE, latencyHint: 'interactive' });
+    this.ctx = ctx;
+    const voice = ctx.createOscillator();
+    voice.frequency.value = 170;
+    const loudness = ctx.createGain();
+    loudness.gain.value = 0.12;
+    const syllables = ctx.createOscillator(); // about four syllables a second
+    syllables.frequency.value = 4;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.1;
+    syllables.connect(depth).connect(loudness.gain);
+    voice.connect(loudness);
+    voice.start();
+    syllables.start();
+    await this.attachWorklet(ctx, loudness);
+  }
+
   async buildGraph(mic, display) {
     // Prefer a 16 kHz context: the browser resamples with proper filtering.
     let ctx;
@@ -128,11 +159,15 @@ export class AudioCapture {
       sources = [ctx.createMediaStreamSource(mic), display && ctx.createMediaStreamSource(display)].filter(Boolean);
     }
     this.ctx = ctx;
-    await ctx.audioWorklet.addModule('/pcm-worklet.js');
-
     const mix = ctx.createGain();
     for (const source of sources) source.connect(mix);
-    let tail = boostVoices(ctx, mix);
+    await this.attachWorklet(ctx, mix);
+  }
+
+  /** Converts the audio of `input` to 16 kHz PCM chunks, handed to onData. */
+  async attachWorklet(ctx, input) {
+    await ctx.audioWorklet.addModule(new URL('./pcm-worklet.js', import.meta.url));
+    let tail = boostVoices(ctx, input);
     if (ctx.sampleRate > TARGET_RATE) {
       // Anti-aliasing before the worklet's downsampling.
       for (let i = 0; i < 2; i += 1) {

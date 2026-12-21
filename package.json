@@ -12,9 +12,12 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
+    "demo": "node demo/server.js",
     "lint": "eslint .",
     "test": "node --test \"test/unit/*.test.js\"",
-    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\""
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\"",
+    "build:pages": "node scripts/build-pages.js",
+    "screenshots": "node scripts/screenshots.js"
   },
   "optionalDependencies": {
     "sherpa-onnx-node": "2.0.1"

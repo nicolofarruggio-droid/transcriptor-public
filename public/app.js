@@ -272,6 +272,26 @@ function renderBanners() {
   dom.banners.replaceChildren();
   if (state.serverDown) dom.banners.append(el('div', { class: 'banner error', role: 'alert' }, SERVER_DOWN));
   const cfg = state.config;
+  if (cfg?.demo && storageGet('demoBannerHidden') !== '1') {
+    dom.banners.append(
+      el('div', { class: 'banner demo' },
+        el('span', { class: 'grow' },
+          el('strong', {}, 'Offline demo. '),
+          cfg.demo === 'static'
+            ? 'Everything runs in your browser: press Start to replay a scripted meeting, then try «Find the answer» on a question, the assistant chat and the summary. No microphone, server or API keys.'
+            : 'Press Start to replay a scripted meeting through the real server: local stand-ins replace the speech-to-text service and Claude, so no microphone or API keys are needed.',
+        ),
+        el('button', {
+          class: 'btn btn-small btn-ghost',
+          type: 'button',
+          onclick: () => {
+            storageSet('demoBannerHidden', '1');
+            renderBanners();
+          },
+        }, 'Hide'),
+      ),
+    );
+  }
   const keyBanner = (text) =>
     el('div', { class: 'banner' },
       el('span', { class: 'grow' }, text),
@@ -3093,7 +3113,7 @@ async function startRecording() {
     onTabAudioEnded: () => showError('Sharing of the call audio has ended: only the microphone is heard now.'),
   });
   try {
-    await capture.start({ withTabAudio });
+    await capture.start({ withTabAudio, generated: Boolean(state.config?.demo) });
   } catch (err) {
     if (state.rec.state === 'connecting') state.rec = { state: 'idle', owner: false, startedAt: 0 };
     renderRecControls();

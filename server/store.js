@@ -7,17 +7,11 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createSpeaker, newId } from './speakers.js';
 
-export const SPEAKER_COLORS = [
-  '#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed',
-  '#0891b2', '#dc2626', '#65a30d', '#c026d3', '#ea580c',
-];
+export { SPEAKER_COLORS, createSpeaker, newId } from './speakers.js';
 
 const ID_RE = /^[a-z]+_[a-z0-9]+$/i;
-
-export function newId(prefix) {
-  return `${prefix}_${Date.now().toString(36)}${crypto.randomBytes(4).toString('hex')}`;
-}
 
 export function isValidId(id) {
   return typeof id === 'string' && id.length < 64 && ID_RE.test(id);
@@ -421,20 +415,4 @@ function normalize(s) {
     if (!r.endedAt) r.endedAt = Math.max(r.startedAt, lastWords);
   }
   return s;
-}
-
-/** Creates a new speaker with the next free "Speaker N" name and color. */
-export function createSpeaker(session, name) {
-  const used = new Set(session.speakers.map((s) => s.name));
-  let n = session.speakers.filter((s) => !s.isMe).length + 1; // «Me» is not counted
-  while (!name && used.has(`Speaker ${n}`)) n += 1;
-  const taken = new Set(session.speakers.map((s) => s.color));
-  const speaker = {
-    id: newId('spk'),
-    name: name || `Speaker ${n}`,
-    color: SPEAKER_COLORS.find((c) => !taken.has(c)) || SPEAKER_COLORS[session.speakers.length % SPEAKER_COLORS.length],
-    isMe: false,
-  };
-  session.speakers.push(speaker);
-  return speaker;
 }
