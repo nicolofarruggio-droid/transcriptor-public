@@ -9,21 +9,21 @@ test('escapes HTML so answers cannot inject markup', () => {
 });
 
 test('renders paragraphs, lists, bold, code and safe links only', () => {
-  const html = renderMarkdown('Ciao **mondo** e `codice`\n\n- uno\n- due\n\n1. primo\n2. secondo\n\n[sito](https://example.com) [x](javascript:alert(1))');
-  assert.match(html, /<p>Ciao <strong>mondo<\/strong> e <code>codice<\/code><\/p>/);
-  assert.match(html, /<ul><li>uno<\/li><li>due<\/li><\/ul>/);
-  assert.match(html, /<ol><li>primo<\/li><li>secondo<\/li><\/ol>/);
-  assert.match(html, /<a href="https:\/\/example.com" target="_blank" rel="noopener noreferrer">sito<\/a>/);
+  const html = renderMarkdown('Hello **world** and `code`\n\n- one\n- two\n\n1. first\n2. second\n\n[site](https://example.com) [x](javascript:alert(1))');
+  assert.match(html, /<p>Hello <strong>world<\/strong> and <code>code<\/code><\/p>/);
+  assert.match(html, /<ul><li>one<\/li><li>two<\/li><\/ul>/);
+  assert.match(html, /<ol><li>first<\/li><li>second<\/li><\/ol>/);
+  assert.match(html, /<a href="https:\/\/example.com" target="_blank" rel="noopener noreferrer">site<\/a>/);
   assert.doesNotMatch(html, /href="javascript/);
 });
 
 test('highlights [placeholders] to fill in', () => {
-  assert.match(renderMarkdown('Ho lavorato su [il tuo progetto].'), /<mark class="placeholder">\[il tuo progetto\]<\/mark>/);
+  assert.match(renderMarkdown('I worked on [your project].'), /<mark class="placeholder">\[your project\]<\/mark>/);
 });
 
 test('mermaid and svg blocks become diagrams for the page to draw; others stay code', () => {
-  const html = renderMarkdown('Schema:\n```mermaid\nflowchart TD\n  A["Sì <b>"] --> B\n```\n```js\nlet x = 1;\n```');
-  assert.match(html, /<div class="diagram" data-kind="mermaid" data-source="flowchart TD&#10; {2}A\[&quot;Sì &lt;b&gt;&quot;\] --&gt; B">/);
+  const html = renderMarkdown('Diagram:\n```mermaid\nflowchart TD\n  A["Café <b>"] --> B\n```\n```js\nlet x = 1;\n```');
+  assert.match(html, /<div class="diagram" data-kind="mermaid" data-source="flowchart TD&#10; {2}A\[&quot;Café &lt;b&gt;&quot;\] --&gt; B">/);
   assert.match(html, /<pre><code>let x = 1;<\/code><\/pre>/);
   assert.doesNotMatch(html, /<b>/);
   const svg = renderMarkdown('```svg\n<svg viewBox="0 0 10 10"><script>alert(1)</script></svg>\n```');
@@ -34,7 +34,7 @@ test('mermaid and svg blocks become diagrams for the page to draw; others stay c
 });
 
 test('a diagram still being written shows a note, not half a drawing', () => {
-  const html = renderMarkdown('Ecco:\n```mermaid\nflowchart TD\n  A --> ');
+  const html = renderMarkdown('Here:\n```mermaid\nflowchart TD\n  A --> ');
   assert.match(html, /diagram-pending">Drawing…/);
   assert.doesNotMatch(html, /flowchart/);
 });

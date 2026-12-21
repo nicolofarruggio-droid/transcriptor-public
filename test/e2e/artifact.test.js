@@ -87,7 +87,7 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   await dialog.waitFor({ state: 'visible' });
   await dialog.locator('#newTitle').fill('Call Acme');
   await dialog.locator('label.chip', { hasText: 'Italian' }).click(); // add Italian to the English default
-  await dialog.locator('#newInstructions').fill('Presento io il progetto.');
+  await dialog.locator('#newInstructions').fill('I am presenting the project.');
   await shot(page, 'a1-new');
   await dialog.getByRole('button', { name: 'Create session' }).click();
   await page.waitForFunction(() => document.querySelector('#titleInput').value === 'Call Acme');
@@ -101,7 +101,7 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   await page.getByRole('tab', { name: 'Documents' }).click();
   const docx = fs.readFileSync(path.join(root, 'test/fixtures/sample.docx'));
   await page.locator('#fileInput').setInputFiles([
-    { name: 'Proposta Acme.txt', mimeType: 'text/plain', buffer: Buffer.from('Proposta Acme. 5 anni di esperienza in Python (FastAPI, Django).') },
+    { name: 'Acme proposal.txt', mimeType: 'text/plain', buffer: Buffer.from('Acme proposal. 5 years of experience with Python (FastAPI, Django).') },
     { name: 'Agenda.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: docx },
   ]);
   await page.locator('.doc-item:not(.busy) .doc-name', { hasText: 'Agenda.docx' }).waitFor();
@@ -112,24 +112,24 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   await page.locator('#recBtn').click();
   await page.locator('#recStatus', { hasText: 'Listening' }).waitFor();
   await page.evaluate(() => {
-    window.__mock.dictation.partial('Buongiorno');
-    window.__mock.dictation.final('Buongiorno, grazie per essere qui.');
-    window.__mock.dictation.final(' Grazie a voi per l’invito.');
-    window.__mock.dictation.partial('Mi può parlare');
+    window.__mock.dictation.partial('Good morning');
+    window.__mock.dictation.final('Good morning, thank you for being here.');
+    window.__mock.dictation.final(' Thank you for having us.');
+    window.__mock.dictation.partial('Could you tell');
   });
-  await page.locator('#liveRow', { hasText: 'Mi può parlare' }).waitFor();
+  await page.locator('#liveRow', { hasText: 'Could you tell' }).waitFor();
   await page.evaluate(() => {
-    window.__mock.dictation.final(' Mi può parlare');
-    window.__mock.dictation.final(' della sua esperienza con Python?');
+    window.__mock.dictation.final(' Could you tell');
+    window.__mock.dictation.final(' me about your experience with Python?');
   });
-  await page.locator('.block-text', { hasText: 'esperienza con Python?' }).waitFor();
+  await page.locator('.block-text', { hasText: 'experience with Python?' }).waitFor();
   await page.waitForFunction(() => document.querySelectorAll('.turn').length === 4 && !document.querySelector('.block.pending'), null, { timeout: 15000 });
   assert.deepEqual(await page.locator('.speaker-pill').allTextContents(), ['Speaker 1', 'Me', 'Speaker 1', 'Speaker 1']);
   assert.deepEqual(await page.locator('.block-text').allTextContents(), [
-    'Buongiorno, grazie per essere qui.',
-    'Grazie a voi per l’invito.',
-    'Mi può parlare',
-    'della sua esperienza con Python?',
+    'Good morning, thank you for being here.',
+    'Thank you for having us.',
+    'Could you tell',
+    'me about your experience with Python?',
   ]);
   // The two phrases of the question form one turn, answered once at its end.
   assert.equal(await page.locator('.turn').nth(3).getAttribute('class'), 'turn cont');
@@ -139,12 +139,12 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   assert.equal(live.model, 'claude-haiku-5-5');
   assert.equal(live.modelTier, 'quick');
   // The same background call keeps the context up to date.
-  await page.waitForFunction(() => document.querySelector('#ctxTopic').textContent === 'Esperienza con Python');
+  await page.waitForFunction(() => document.querySelector('#ctxTopic').textContent === 'Experience with Python');
 
   // Keys 1-9 still say who is about to speak.
   await page.keyboard.press('2');
-  await page.evaluate(() => window.__mock.dictation.final(' Certo, volentieri.'));
-  await page.locator('.block-text', { hasText: 'Certo, volentieri.' }).waitFor();
+  await page.evaluate(() => window.__mock.dictation.final(' Sure, happy to.'));
+  await page.locator('.block-text', { hasText: 'Sure, happy to.' }).waitFor();
   assert.equal(await page.locator('.speaker-pill').nth(4).textContent(), 'Me');
   assert.equal(await page.locator('.block.pending').count(), 0);
 
@@ -158,13 +158,13 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   // Find the answer on the question: Claude Opus 5.5 gets the whole turn.
   const question = page.locator('.turn').nth(3);
   await question.getByRole('button', { name: 'Find the answer' }).click();
-  await question.locator('.answer-say', { hasText: 'cinque anni' }).waitFor();
+  await question.locator('.answer-say', { hasText: 'five years' }).waitFor();
   await question.locator('.answer-actions', { hasText: 'Regenerate' }).waitFor();
   // The words to say on top, the extra context below in a collapsible box.
-  assert.doesNotMatch(await question.locator('.answer-say').innerText(), /CONTEXT|Possibile domanda/);
+  assert.doesNotMatch(await question.locator('.answer-say').innerText(), /CONTEXT|Possible question/);
   assert.equal(await question.locator('.answer-say mark.placeholder').count(), 1);
   assert.equal(await question.locator('details.answer-more').getAttribute('open'), '');
-  assert.match(await question.locator('details.answer-more').innerText(), /More context[\s\S]*Possibile domanda: un progetto concreto\?/i);
+  assert.match(await question.locator('details.answer-more').innerText(), /More context[\s\S]*Possible question: a concrete project\?/i);
   log = await mockLog(page);
   const asked = log.sample.find((c) => c.kind === 'text');
   assert.equal(asked.model, 'claude-opus-5-5');
@@ -173,12 +173,12 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   assert.match(asked.input, /Part 1, the suggested reply/);
   assert.match(asked.input, /a line containing only ===CONTEXT===/);
   assert.match(asked.input, /Write part 1 in the language of the selected passage[^\n]*Write part 2 in the same language as part 1\./);
-  assert.match(asked.input, /<document title="Proposta Acme.txt">\n\s*Proposta Acme/);
-  assert.match(asked.input, /<document title="Agenda.docx">[\s\S]*Revisione del progetto/);
-  assert.match(asked.input, /<user_notes>\nPresento io il progetto\.\n<\/user_notes>/);
-  assert.match(asked.input, /Me: Grazie a voi per l’invito\./);
-  assert.match(asked.input, /Speaker 1: Mi può parlare della sua esperienza con Python\?/);
-  assert.match(asked.input, /<selected_passage speaker="Speaker 1"[^>]*>\nMi può parlare della sua esperienza con Python\?\n/);
+  assert.match(asked.input, /<document title="Acme proposal.txt">\n\s*Acme proposal/);
+  assert.match(asked.input, /<document title="Agenda.docx">[\s\S]*Project review/);
+  assert.match(asked.input, /<user_notes>\nI am presenting the project\.\n<\/user_notes>/);
+  assert.match(asked.input, /Me: Thank you for having us\./);
+  assert.match(asked.input, /Speaker 1: Could you tell me about your experience with Python\?/);
+  assert.match(asked.input, /<selected_passage speaker="Speaker 1"[^>]*>\nCould you tell me about your experience with Python\?\n/);
   assert.match(asked.input, /- Me \(this is the user\)/);
   assert.match(asked.input, /cannot search the web/);
   await shot(page, 'a2-answer');
@@ -198,30 +198,30 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   assert.deepEqual(await page.locator('.speaker-pill').allTextContents(), ['Speaker 1', 'Speaker 2', 'Speaker 1', 'Speaker 1', 'Me']);
 
   // A typed note; its answer stays consistent with the earlier one.
-  await page.locator('#composerInput').fill('Domanda scritta a mano?');
+  await page.locator('#composerInput').fill('A question typed by hand?');
   await page.locator('#composerBtn').click();
-  await page.locator('.block-text', { hasText: 'Domanda scritta a mano?' }).waitFor();
+  await page.locator('.block-text', { hasText: 'A question typed by hand?' }).waitFor();
   const typed = page.locator('.turn').nth(5);
   await typed.getByRole('button', { name: 'Find the answer' }).click();
   await typed.locator('.answer-actions', { hasText: 'Regenerate' }).waitFor();
   log = await mockLog(page);
   const second = log.sample.filter((c) => c.kind === 'text').at(-1).input;
-  assert.match(second, /<earlier_suggested_answers>\nQuestion: Mi può parlare della sua esperienza con Python\?\nSuggested answer: Ho \*\*cinque anni\*\*/);
-  assert.doesNotMatch(second.slice(second.indexOf('<earlier_suggested_answers>'), second.indexOf('</earlier_suggested_answers>')), /Possibile domanda/);
+  assert.match(second, /<earlier_suggested_answers>\nQuestion: Could you tell me about your experience with Python\?\nSuggested answer: I have \*\*five years\*\*/);
+  assert.doesNotMatch(second.slice(second.indexOf('<earlier_suggested_answers>'), second.indexOf('</earlier_suggested_answers>')), /Possible question/);
   await page.locator('#recBtn').click();
   await page.locator('#recLabel', { hasText: 'Resume' }).waitFor();
   await page.waitForTimeout(2200); // debounced writes
 
   // Everything is stored and comes back after a reload.
   await page.reload();
-  await page.locator('.block-text', { hasText: 'esperienza con Python?' }).waitFor();
+  await page.locator('.block-text', { hasText: 'experience with Python?' }).waitFor();
   assert.equal(await page.locator('.turn').count(), 6);
-  await page.locator('.answer-say', { hasText: 'cinque anni' }).first().waitFor();
+  await page.locator('.answer-say', { hasText: 'five years' }).first().waitFor();
   assert.equal(await page.locator('details.answer-more').count(), 2);
   // The typed note went to whoever was last chosen with a key (2 = Me).
   assert.deepEqual(await page.locator('.speaker-pill').allTextContents(), ['Speaker 1', 'Speaker 2', 'Speaker 1', 'Speaker 1', 'Me', 'Me']);
   await page.getByRole('tab', { name: 'Context' }).click();
-  await page.locator('#ctxTopic', { hasText: 'Esperienza con Python' }).waitFor();
+  await page.locator('#ctxTopic', { hasText: 'Experience with Python' }).waitFor();
   await page.getByRole('tab', { name: 'Documents' }).click();
   assert.equal(await page.locator('.doc-item').count(), 2);
 
@@ -231,9 +231,9 @@ test('claude.ai version: session, dictation, speakers, answer, context, persiste
   await page.waitForFunction(() => window.__mock.log.downloads.length === 1);
   log = await mockLog(page);
   assert.equal(log.downloads[0].filename, 'Call Acme.md');
-  assert.match(log.downloads[0].data, /\*\*Speaker 1\*\* _\(\d\d:\d\d:\d\d\)_: Buongiorno, grazie per essere qui\./);
-  assert.match(log.downloads[0].data, /\*\*Speaker 1\*\* _\(\d\d:\d\d:\d\d\)_: Mi può parlare della sua esperienza con Python\?\n/);
-  assert.match(log.downloads[0].data, /> Ho \*\*cinque anni\*\*[^\n]*\n\n_More context_\n\n- Dalla proposta/);
+  assert.match(log.downloads[0].data, /\*\*Speaker 1\*\* _\(\d\d:\d\d:\d\d\)_: Good morning, thank you for being here\./);
+  assert.match(log.downloads[0].data, /\*\*Speaker 1\*\* _\(\d\d:\d\d:\d\d\)_: Could you tell me about your experience with Python\?\n/);
+  assert.match(log.downloads[0].data, /> I have \*\*five years\*\*[^\n]*\n\n_More context_\n\n- From the proposal/);
 
   // Narrow screens: no horizontal scrolling.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -269,10 +269,10 @@ test('claude.ai version: dark theme and PDF documents', { skip: !playwright && '
     const { makePdf } = await import('../helpers/tiny-pdf.js');
     await page.locator('#panelToggle').click();
     await page.getByRole('tab', { name: 'Documents' }).click();
-    await page.locator('#fileInput').setInputFiles({ name: 'proposta.pdf', mimeType: 'application/pdf', buffer: makePdf('Proposta: cinque anni di esperienza con Python e cloud computing, team di dieci persone.') });
-    await page.locator('.doc-item:not(.busy) .doc-name', { hasText: 'proposta.pdf' }).waitFor({ timeout: 15000 });
-    await page.locator('.doc-item .doc-name', { hasText: 'proposta.pdf' }).click();
-    await page.locator('#docDialogText', { hasText: 'cinque anni di esperienza' }).waitFor();
+    await page.locator('#fileInput').setInputFiles({ name: 'proposal.pdf', mimeType: 'application/pdf', buffer: makePdf('Proposal: five years of experience with Python and cloud computing, a team of ten people.') });
+    await page.locator('.doc-item:not(.busy) .doc-name', { hasText: 'proposal.pdf' }).waitFor({ timeout: 15000 });
+    await page.locator('.doc-item .doc-name', { hasText: 'proposal.pdf' }).click();
+    await page.locator('#docDialogText', { hasText: 'five years of experience' }).waitFor();
     await shot(page, 'a4-dark-pdf');
   } else {
     t.diagnostic('PDFJS_DIR not set: PDF reading not tested');

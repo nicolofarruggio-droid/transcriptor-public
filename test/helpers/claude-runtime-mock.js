@@ -5,7 +5,7 @@
 export function installClaudeMock(options = {}) {
   const KEY = '__mock_db';
   const opts = {
-    answer: 'Ho **cinque anni** di esperienza con Python, soprattutto su API e pipeline di dati, come nel progetto [il tuo esempio].\n\n===CONTEXT===\n- Dalla proposta: 5 anni con Python, FastAPI e Django (Proposta Acme.txt)\n- Possibile domanda: un progetto concreto? Racconta risultato e numeri.',
+    answer: 'I have **five years** of experience with Python, mostly on APIs and data pipelines, as in the project [your example].\n\n===CONTEXT===\n- From the proposal: 5 years with Python, FastAPI and Django (Acme proposal.txt)\n- Possible question: a concrete project? Tell the result and the numbers.',
     ...options,
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -131,16 +131,16 @@ export function installClaudeMock(options = {}) {
       const speakers = [];
       for (const line of input.split('\n')) {
         const m = line.match(/^#(\d+) \[\? guess P\d+\] (.*)$/);
-        if (m) speakers.push({ n: Number(m[1]), p: /Grazie a voi|Certo/.test(m[2]) ? 'P2' : 'P1' });
+        if (m) speakers.push({ n: Number(m[1]), p: /Thank you for having us|Sure/.test(m[2]) ? 'P2' : 'P1' });
       }
       return {
         speakers,
         briefing: {
-          topic: 'Esperienza con Python',
-          summary: 'Call: la cliente chiede al fornitore della sua esperienza.',
-          key_points: ['Progetto Python'],
-          open_questions: ['Esperienza con Python'],
-          participants: [{ name: 'Speaker 1', role: 'cliente' }],
+          topic: 'Experience with Python',
+          summary: 'Call: the client asks the supplier about their experience.',
+          key_points: ['Python project'],
+          open_questions: ['Experience with Python'],
+          participants: [{ name: 'Speaker 1', role: 'client' }],
         },
       };
     }

@@ -43,9 +43,9 @@ test('Soniox: sends the selected languages (strict), diarization and key terms',
   assert.deepEqual(config.context, { terms: ['Kubernetes'] });
 
   const text = out.finals.map((t) => t.text).join('');
-  assert.match(text, /^Buongiorno, grazie per essere qui\.Grazie a voi/);
+  assert.match(text, /^Good morning, thank you for being here\.Thank you for having us/);
   assert.equal(out.finals[0].speaker, '1');
-  assert.equal(out.finals[0].lang, 'it');
+  assert.equal(out.finals[0].lang, 'en');
   assert.ok(out.interim.some((tokens) => tokens.length > 0));
 });
 
@@ -100,7 +100,7 @@ test('Deepgram: results are normalized (spaced words, 1-based speakers)', async 
   assert.equal(mock.sessions[0].headers.authorization, 'Token dg');
   assert.ok(mock.sessions[0].controls.some((c) => c.type === 'Finalize'));
   assert.ok(mock.sessions[0].controls.some((c) => c.type === 'CloseStream'));
-  assert.equal(out.finals[0].text, ' Buongiorno,');
+  assert.equal(out.finals[0].text, ' Good');
   assert.equal(out.finals[0].speaker, '1');
   assert.ok(out.finals.some((t) => t.speaker === '2'));
   assert.ok(out.interim.some((tokens) => tokens.length === 0), 'interim cleared after finals');

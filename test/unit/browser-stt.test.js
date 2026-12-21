@@ -71,23 +71,23 @@ test('a phrase grows as interim text, then arrives once as final', async () => {
   assert.equal(speechSupported(), true);
   assert.equal(acceptsAudioTrack(), false, 'only Chromium takes an audio track');
   const { t, events } = transcriber();
-  await t.start({ lang: 'it', source: 'room' });
+  await t.start({ lang: 'en', source: 'room' });
   const rec = last();
-  assert.equal(rec.lang, 'it-IT');
+  assert.equal(rec.lang, 'en-GB');
   assert.equal(rec.continuous, true);
   assert.equal(rec.interimResults, true);
   assert.equal(rec.track, undefined, 'default microphone');
 
-  rec.say('buongiorno', false);
-  rec.say('buongiorno', false); // unchanged: not repeated
-  rec.say('buongiorno a tutti', false);
-  rec.say('buongiorno a tutti', true);
-  rec.say('come', false);
+  rec.say('good morning', false);
+  rec.say('good morning', false); // unchanged: not repeated
+  rec.say('good morning everyone', false);
+  rec.say('good morning everyone', true);
+  rec.say('how', false);
   assert.deepEqual(events.texts.map(({ id, final, text }) => [id, final, text]), [
-    [1, false, 'buongiorno'],
-    [1, false, 'buongiorno a tutti'],
-    [1, true, 'buongiorno a tutti'],
-    [2, false, 'come'],
+    [1, false, 'good morning'],
+    [1, false, 'good morning everyone'],
+    [1, true, 'good morning everyone'],
+    [2, false, 'how'],
   ]);
   assert.equal(new Set(events.texts.filter((e) => e.id === 1).map((e) => e.startedAt)).size, 1);
   assert.ok(events.texts[0].startedAt <= Date.now());
@@ -110,16 +110,16 @@ test('when the browser ends a run, unfinished words are kept and listening resta
 
 test('language changes, pauses and stops hand over the words still pending', async () => {
   const { t, events } = transcriber();
-  await t.start({ lang: 'it', source: 'room' });
-  last().say('allora', false);
+  await t.start({ lang: 'en', source: 'room' });
+  last().say('right then', false);
   t.setLang('fr');
-  assert.deepEqual(events.texts.at(-1).text, 'allora');
+  assert.deepEqual(events.texts.at(-1).text, 'right then');
   assert.equal(events.texts.at(-1).final, true);
   mock.timers.tick(150);
   assert.equal(last().lang, 'fr-FR');
   assert.equal(last().running, true);
 
-  last().say('bonjour', false);
+  last().say('bonjour', false); // French speech once the language is French (localisation sample)
   t.pause();
   assert.equal(events.texts.at(-1).final, true);
   assert.equal(events.texts.at(-1).text, 'bonjour');

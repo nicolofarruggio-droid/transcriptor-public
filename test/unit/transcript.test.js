@@ -33,19 +33,19 @@ function setup(opts = {}) {
 
 test('groups consecutive words of one speaker into a block', () => {
   const { session, asm } = setup();
-  asm.addFinal(words('Buongiorno a tutti', 0));
-  asm.addFinal([T(' ', 600, 600), ...words('come state?', 600)]);
+  asm.addFinal(words('Good morning everyone', 0));
+  asm.addFinal([T(' ', 600, 600), ...words('how are you?', 600)]);
   assert.equal(session.blocks.length, 1);
-  assert.equal(session.blocks[0].text, 'Buongiorno a tutti come state?');
+  assert.equal(session.blocks[0].text, 'Good morning everyone how are you?');
   assert.equal(session.blocks[0].t0, 1_000_000);
   assert.equal(session.speakers[0].name, 'Speaker 1');
 });
 
 test('a new speaker starts a new block and gets the next name', () => {
   const { session, asm, events } = setup();
-  asm.addFinal(words('Come si chiama?', 0, '1'));
-  asm.addFinal([T(' ', 700, 700, '2'), ...words('Mario Rossi.', 700, '2')]);
-  assert.deepEqual(session.blocks.map((b) => b.text), ['Come si chiama?', 'Mario Rossi.']);
+  asm.addFinal(words('What is your name?', 0, '1'));
+  asm.addFinal([T(' ', 700, 700, '2'), ...words('Dana Reyes.', 700, '2')]);
+  assert.deepEqual(session.blocks.map((b) => b.text), ['What is your name?', 'Dana Reyes.']);
   assert.deepEqual(session.speakers.map((s) => s.name), ['Speaker 1', 'Speaker 2']);
   assert.notEqual(session.blocks[0].speakerId, session.blocks[1].speakerId);
   assert.equal(events.speakers, 2);
@@ -53,25 +53,25 @@ test('a new speaker starts a new block and gets the next name', () => {
 
 test('sub-word pieces and punctuation stay attached even if labeled with another speaker', () => {
   const { session, asm } = setup();
-  asm.addFinal([T('Lavo', 0, 100, '1'), T('ro', 100, 180, '2'), T('?', 180, 190, '2')]);
+  asm.addFinal([T('Proj', 0, 100, '1'), T('ect', 100, 180, '2'), T('?', 180, 190, '2')]);
   assert.equal(session.blocks.length, 1);
-  assert.equal(session.blocks[0].text, 'Lavoro?');
+  assert.equal(session.blocks[0].text, 'Project?');
 });
 
 test('a long pause splits the same speaker into two blocks', () => {
   const { session, asm } = setup({ pauseSplitMs: 2000 });
-  asm.addFinal(words('Prima domanda.', 0));
-  asm.addFinal([T(' ', 5000, 5000), ...words('Seconda domanda?', 5000)]);
-  assert.deepEqual(session.blocks.map((b) => b.text), ['Prima domanda.', 'Seconda domanda?']);
+  asm.addFinal(words('First question.', 0));
+  asm.addFinal([T(' ', 5000, 5000), ...words('Second question?', 5000)]);
+  assert.deepEqual(session.blocks.map((b) => b.text), ['First question.', 'Second question?']);
   assert.equal(session.blocks[0].speakerId, session.blocks[1].speakerId);
 });
 
 test('very long monologues are split at a sentence end', () => {
   const { session, asm } = setup({ maxBlockMs: 1000, pauseSplitMs: 10_000 });
-  asm.addFinal(words('Uno due tre quattro cinque sei.', 0));
-  asm.addFinal([T(' ', 1300, 1300), ...words('Altra frase', 1300)]);
+  asm.addFinal(words('One two three four five six.', 0));
+  asm.addFinal([T(' ', 1300, 1300), ...words('Another sentence', 1300)]);
   assert.equal(session.blocks.length, 2);
-  assert.equal(session.blocks[1].text, 'Altra frase');
+  assert.equal(session.blocks[1].text, 'Another sentence');
 });
 
 test('Deepgram style tokens (leading spaces) build clean text', () => {
@@ -83,23 +83,23 @@ test('Deepgram style tokens (leading spaces) build clean text', () => {
 
 test('interim text attaches to the open block of the same speaker, otherwise shows apart', () => {
   const { session, asm } = setup();
-  asm.addFinal(words('Mi parli', 0, '1'));
-  let segs = asm.setInterim([T(' ', 400, 400, '1'), T('di', 420, 500, '1'), T(' ', 500, 500, '1'), T('lei', 520, 600, '1')]);
-  assert.deepEqual(segs, [{ speakerId: session.blocks[0].speakerId, text: ' di lei', attachTo: session.blocks[0].id }]);
-  assert.equal(asm.interimFor(session.blocks[0].id), ' di lei');
+  asm.addFinal(words('Tell me', 0, '1'));
+  let segs = asm.setInterim([T(' ', 400, 400, '1'), T('about', 420, 500, '1'), T(' ', 500, 500, '1'), T('yourself', 520, 600, '1')]);
+  assert.deepEqual(segs, [{ speakerId: session.blocks[0].speakerId, text: ' about yourself', attachTo: session.blocks[0].id }]);
+  assert.equal(asm.interimFor(session.blocks[0].id), ' about yourself');
 
-  segs = asm.setInterim([T(' ', 900, 900, '2'), T('Certo', 950, 1100, '2')]);
-  assert.deepEqual(segs, [{ speakerId: null, text: 'Certo', attachTo: null }]);
+  segs = asm.setInterim([T(' ', 900, 900, '2'), T('Sure', 950, 1100, '2')]);
+  assert.deepEqual(segs, [{ speakerId: null, text: 'Sure', attachTo: null }]);
   asm.setInterim([]);
   assert.equal(asm.interimFor(session.blocks[0].id), '');
 });
 
 test('speaker map is reused across connections and language is tracked per block', () => {
   const { session, asm } = setup();
-  asm.addFinal([T(' Ciao', 0, 200, '1', 'it'), T(' hello', 200, 400, '1', 'en'), T(' amico', 400, 600, '1', 'it')]);
-  assert.equal(session.blocks[0].lang, 'it');
+  asm.addFinal([T(' Hello', 0, 200, '1', 'en'), T(' bonjour', 200, 400, '1', 'fr'), T(' everyone', 400, 600, '1', 'en')]);
+  assert.equal(session.blocks[0].lang, 'en');
   asm.resetTimeline();
-  asm.addFinal([T(' Di nuovo', 0, 300, '1')]);
+  asm.addFinal([T(' Again', 0, 300, '1')]);
   assert.equal(session.blocks.length, 2);
   assert.equal(session.speakers.length, 1);
   assert.equal(session.blocks[1].speakerId, session.blocks[0].speakerId);
@@ -119,22 +119,22 @@ test('a block keeps everything a speaker says, until another speaker talks or 5 
     t += sentence.split(' ').length * 200 + pause;
   };
   // Many sentences without long pauses: one block.
-  for (let i = 1; i <= 8; i += 1) say(`Questa è la frase numero ${i} del discorso.`);
+  for (let i = 1; i <= 8; i += 1) say(`This is sentence number ${i} of the talk.`);
   assert.equal(session.blocks.length, 1);
   assert.equal(session.blocks[0].text.split('.').filter((x) => x.trim()).length, 8);
   // The words still being recognized belong to the same block.
-  const interim = asm.setInterim([T(' ', t, t), T('Ancora', t, t + 150)]);
+  const interim = asm.setInterim([T(' ', t, t), T('More', t, t + 150)]);
   assert.equal(interim[0].attachTo, session.blocks[0].id);
 
   // About 4.9 seconds of silence (the last word ends 50 ms after its slot): still the same block.
   t += 4900 - 300 - 50;
-  say('Dopo una breve pausa continuo.', '1', 5100);
+  say('After a short pause I go on.', '1', 5100);
   assert.equal(session.blocks.length, 1);
   // More than 5 seconds of silence: a new block.
-  say('Dopo una pausa lunga riprendo.');
+  say('After a long pause I start again.');
   assert.equal(session.blocks.length, 2);
   // Another speaker: a new block.
-  say('Grazie, adesso parlo io.', '2');
+  say('Thanks, now it is my turn.', '2');
   assert.equal(session.blocks.length, 3);
   assert.deepEqual(session.blocks.map((b) => b.speakerId === session.blocks[0].speakerId), [true, true, false]);
 });
@@ -149,23 +149,23 @@ test('browser speech: the phrases of a speaker go in one block until a pause of 
     asm.addFinal(text.split(' ').map((w, i) => ({ text: ` ${w}`, startMs: t + i * 100, endMs: t + (i + 1) * 100, speakerId })), { phrase: true });
     t += text.split(' ').length * 100;
   };
-  for (const p of ['allora iniziamo', 'parliamo del progetto', 'e poi dei tempi', 'quanto ci vorrà']) phrase(p);
-  assert.deepEqual(session.blocks.map((b) => b.text), ['allora iniziamo parliamo del progetto e poi dei tempi quanto ci vorrà']);
-  phrase('ripartiamo', 6000);
+  for (const p of ['right let us start', 'we talk about the project', 'and then the timeline', 'how long it will take']) phrase(p);
+  assert.deepEqual(session.blocks.map((b) => b.text), ['right let us start we talk about the project and then the timeline how long it will take']);
+  phrase('starting again', 6000);
   assert.equal(session.blocks.length, 2);
 });
 
 test('a long phrase rewritten by the browser: the words not written yet, none lost or repeated', async () => {
   const { wordsAfter } = await import('../../server/live.js');
   const words = (t) => t.split(' ');
-  const done = words('allora oggi parliamo del progetto nuovo che abbiamo');
+  const done = words('okay so today we discuss the new project which you');
   const after = (t) => wordsAfter(words(t), done).join(' ');
-  assert.equal(after('allora oggi parliamo del progetto nuovo che abbiamo iniziato ieri'), 'iniziato ieri');
+  assert.equal(after('okay so today we discuss the new project which you launched yesterday'), 'launched yesterday');
   // Punctuation added, words merged, split or changed before the end.
-  assert.equal(after('allora oggi parliamo del progetto nuovo, che abbiamo iniziato ieri'), 'iniziato ieri');
-  assert.equal(after('allora oggi parliamo di un progetto che abbiamo iniziato ieri'), 'iniziato ieri');
-  assert.equal(after('allora oggi parliamo del pro getto nuovo che abbiamo iniziato ieri'), 'iniziato ieri');
-  assert.equal(after('allora oggi parliamo dei progetti nuovi che abbiamo iniziato ieri sera'), 'iniziato ieri sera');
+  assert.equal(after('okay so today we discuss the new project, which you launched yesterday'), 'launched yesterday');
+  assert.equal(after('okay so today we discuss a project which you launched yesterday'), 'launched yesterday');
+  assert.equal(after('okay so to day we discuss the new project which you launched yesterday'), 'launched yesterday');
+  assert.equal(after('okay so today we discuss these new projects which you launched yesterday evening'), 'launched yesterday evening');
   // Nothing new yet.
-  assert.equal(after('allora oggi parliamo del progetto nuovo che abbiamo'), '');
+  assert.equal(after('okay so today we discuss the new project which you'), '');
 });

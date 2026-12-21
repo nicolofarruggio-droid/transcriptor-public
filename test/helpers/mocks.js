@@ -10,31 +10,31 @@ const listen = (server) =>
  * been received; `final` tokens are finalized, `interim` ones are provisional.
  */
 export const DIALOGUE = [
-  { afterMs: 300, speaker: '1', interim: 'Buongiorno, grazie' },
-  { afterMs: 600, speaker: '1', final: 'Buongiorno, grazie per essere qui.' },
-  { afterMs: 900, speaker: '2', final: 'Grazie a voi per l’invito.' },
-  { afterMs: 1200, speaker: '1', interim: 'Mi può parlare' },
-  { afterMs: 1500, speaker: '1', final: 'Mi può parlare della sua esperienza con Python?' },
+  { afterMs: 300, speaker: '1', interim: 'Good morning, thank' },
+  { afterMs: 600, speaker: '1', final: 'Good morning, thank you for being here.' },
+  { afterMs: 900, speaker: '2', final: 'Thank you for having us.' },
+  { afterMs: 1200, speaker: '1', interim: 'Could you tell' },
+  { afterMs: 1500, speaker: '1', final: 'Could you tell me about your experience with Python?' },
 ];
 
-function sonioxTokens(text, speaker, startMs, isFinal) {
+function sonioxTokens(text, speaker, startMs, isFinal, language) {
   // Soniox sends spaces as separate tokens.
   const words = text.split(' ');
   const tokens = [];
   let t = startMs;
   words.forEach((word, i) => {
-    if (i > 0) tokens.push({ text: ' ', start_ms: t, end_ms: t, confidence: 0.99, is_final: isFinal, speaker, language: 'it' });
-    tokens.push({ text: word, start_ms: t, end_ms: t + 180, confidence: 0.97, is_final: isFinal, speaker, language: 'it' });
+    if (i > 0) tokens.push({ text: ' ', start_ms: t, end_ms: t, confidence: 0.99, is_final: isFinal, speaker, language });
+    tokens.push({ text: word, start_ms: t, end_ms: t + 180, confidence: 0.97, is_final: isFinal, speaker, language });
     t += 200;
   });
   return { tokens, end: t };
 }
 
-export async function startSonioxMock({ dialogue = DIALOGUE, sampleRate = 16000, rejectStrict = false } = {}) {
+export async function startSonioxMock({ dialogue = DIALOGUE, sampleRate = 16000, rejectStrict = false, language = 'en' } = {}) {
   const server = http.createServer();
   const wss = new WebSocketServer({ server });
   const sessions = [];
-  const mock = { dialogue }; // a test may script the next connection differently
+  const mock = { dialogue, language }; // a test may script the next connection differently
   wss.on('connection', (ws, req) => {
     const record = { headers: req.headers, config: null, audioBytes: 0, controls: [], closed: false };
     sessions.push(record);
@@ -70,7 +70,7 @@ export async function startSonioxMock({ dialogue = DIALOGUE, sampleRate = 16000,
       const audioMs = (record.audioBytes / 2 / sampleRate) * 1000;
       while (step < script.length && audioMs >= script[step].afterMs) {
         const s = script[step];
-        const { tokens, end } = sonioxTokens(s.final || s.interim, s.speaker, clock, Boolean(s.final));
+        const { tokens, end } = sonioxTokens(s.final || s.interim, s.speaker, clock, Boolean(s.final), mock.language);
         if (s.final) clock = end + 400;
         ws.send(JSON.stringify({ tokens, final_audio_proc_ms: clock, total_audio_proc_ms: clock }));
         step += 1;
@@ -119,14 +119,14 @@ export async function startDeepgramMock({ dialogue = DIALOGUE, sampleRate = 1600
           end: (clock + i * 200 + 180) / 1000,
           confidence: 0.98,
           speaker: Number(s.speaker) - 1,
-          language: 'it',
+          language: 'en',
         }));
         if (s.final) clock += words.length * 200 + 400;
         ws.send(JSON.stringify({
           type: 'Results',
           is_final: Boolean(s.final),
           speech_final: Boolean(s.final),
-          channel: { alternatives: [{ transcript: s.final || s.interim, words, languages: ['it'] }] },
+          channel: { alternatives: [{ transcript: s.final || s.interim, words, languages: ['en'] }] },
         }));
         step += 1;
       }
@@ -143,60 +143,60 @@ export async function startDeepgramMock({ dialogue = DIALOGUE, sampleRate = 1600
   };
 }
 
-export const RECAP_TEXT = 'Call con Acme sul progetto Python.\n\n## Punti principali\n- Il cliente chiede dell’esperienza con Python.\n- Il fornitore ringrazia per l’invito.';
+export const RECAP_TEXT = 'Call with Acme about the Python project.\n\n## Main points\n- The client asks about the supplier’s experience with Python.\n- The supplier thanks them for the invitation.';
 
 // With mock.scenario = 'diagrams': a reasoning tree, a bar chart, a mind map
 // and a small drawing, as Claude writes them when asked for a picture.
-export const DIAGRAM_TEXT = `Ecco come ragionerei sulla domanda, con i dati della sessione.
+export const DIAGRAM_TEXT = `Here is how I would think about the question, with the session's data.
 
 \`\`\`mermaid
 flowchart TD
-  Q("Perché dovremmo scegliervi?") --> A["Esperienza<br>5 anni di Python in Acme, API e pipeline dati"]
-  Q --> B["Risultati<br>Tempi di risposta -40% nel 2025"]
-  Q --> C["Motivazione<br>Il prodotto Acme e la crescita del progetto"]
-  A --> A1("Possibile domanda: un progetto concreto?")
-  A1 --> A2["Risposta: la migrazione a FastAPI, 3 mesi, team di 4 persone"]
-  B --> B1("Possibile domanda: come l'ha misurato?")
-  B1 --> B2["Risposta: monitoraggio con Grafana, media su 6 mesi"]
-  C --> C1("Domanda da fare: obiettivi a 6 mesi?")
+  Q("Why should we choose you?") --> A["Experience<br>5 years of Python at Acme, APIs and data pipelines"]
+  Q --> B["Results<br>Response times -40% in 2025"]
+  Q --> C["Motivation<br>The Acme product and the growth of the project"]
+  A --> A1("Possible question: a concrete project?")
+  A1 --> A2["Answer: the migration to FastAPI, 3 months, a team of 4"]
+  B --> B1("Possible question: how did you measure it?")
+  B1 --> B2["Answer: Grafana monitoring, average over 6 months"]
+  C --> C1("Question to ask: goals for the next 6 months?")
   classDef question fill:#fff4e0,stroke:#f59e0b
   class Q,A1,B1,C1 question
 \`\`\`
 
-Le ore dedicate ai progetti principali:
+The hours spent on the main projects:
 
 \`\`\`mermaid
 xychart-beta
-  title "Ore per progetto"
+  title "Hours per project"
   x-axis ["API", "Pipeline", "Dashboard", "Mentoring"]
-  y-axis "Ore" 0 --> 500
+  y-axis "Hours" 0 --> 500
   bar [420, 310, 180, 90]
 \`\`\`
 
 \`\`\`mermaid
 mindmap
-  root((Call Acme))
-    Competenze
+  root((Acme call))
+    Skills
       Python
       FastAPI
       SQL
-    Domande da fare
+    Questions to ask
       Team
-      Obiettivi a 6 mesi
-    Punti di forza
-      Risultati misurabili
+      Goals for 6 months
+    Strengths
+      Measurable results
 \`\`\`
 
 \`\`\`svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120"><rect x="10" y="20" width="90" height="70" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="55" y="60" text-anchor="middle" font-size="14">Fornitore</text><path d="M100 55 H210" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#2563eb"/></marker></defs><rect x="215" y="20" width="95" height="70" rx="10" fill="#dcfce7" stroke="#16a34a"/><text x="262" y="60" text-anchor="middle" font-size="14">Progetto</text><script>alert(1)</script></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120"><rect x="10" y="20" width="90" height="70" rx="10" fill="#dbeafe" stroke="#2563eb"/><text x="55" y="60" text-anchor="middle" font-size="14">Supplier</text><path d="M100 55 H210" stroke="#2563eb" stroke-width="3" marker-end="url(#a)"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="#2563eb"/></marker></defs><rect x="215" y="20" width="95" height="70" rx="10" fill="#dcfce7" stroke="#16a34a"/><text x="262" y="60" text-anchor="middle" font-size="14">Project</text><script>alert(1)</script></svg>
 \`\`\``;
 
 const ANSWER_PARTS = [
-  'Ho **cinque anni** di esperienza con Python, ',
-  'soprattutto su API e pipeline di dati, come nel progetto [il tuo esempio].\n\n',
+  'I have **five years** of experience with Python, ',
+  'mostly on APIs and data pipelines, as in the project [your example].\n\n',
   '===CON',
-  'TEXT===\n- Framework: FastAPI, Django\n',
-  '- Possibile domanda: un progetto concreto?',
+  'TEXT===\n- Frameworks: FastAPI, Django\n',
+  '- Possible question: a concrete project?',
 ]; // the separator arrives split across two deltas, as it can in a real stream
 
 /**
@@ -227,7 +227,7 @@ export async function startAnthropicMock() {
         const said = passage.replace(/^(\[[^\]]*\]\s*)?[^:]+:\s*/, '');
         const sentences = said.match(/[^.?!]+[.?!]?/g)?.map((x) => x.trim()).filter(Boolean) || [];
         const last = sentences.filter((x) => x.endsWith('?')).at(-1) || sentences.at(-1) || '';
-        const question = mock.scenario === 'question_error' ? '' : `${last} (domanda trovata)`;
+        const question = mock.scenario === 'question_error' ? '' : `${last} (question found)`;
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({
           id: 'msg_q', type: 'message', role: 'assistant', model: body.model,
@@ -239,18 +239,22 @@ export async function startAnthropicMock() {
       if (system.includes('simultaneous interpreter')) {
         // Translation: the passage, marked as translated.
         const passage = /<passage[^>]*>\n([\s\S]*)\n<\/passage>/.exec(body.messages?.[0]?.content || '')?.[1] || '';
-        // Scenarios reproduce real mistakes: the passage sent back untranslated (once),
-        // or a speaker label put in front.
-        let translation = `EN: ${passage}`;
+        // The stand-in "translates" by writing the target language code in front
+        // ("FR: hello"). Scenarios reproduce real mistakes: the passage sent back
+        // untranslated (once), or a speaker label put in front.
+        const target = /You translate into (\w+)/.exec(system)?.[1] || '';
+        const code = { English: 'EN', French: 'FR', Italian: 'IT', Spanish: 'ES', German: 'DE' }[target] || target.slice(0, 2).toUpperCase();
+        let translation = `${code}: ${passage}`;
         if (mock.scenario === 'translate_echo_once') {
           translation = passage;
           mock.scenario = 'normal';
         } else if (mock.scenario === 'translate_repunctuated_once') {
           // Same language, just tidied up (capitals and commas): not a translation.
-          translation = `${passage[0].toUpperCase()}${passage.slice(1).replace(/ (e|poi|quindi) /g, ', $1 ')}.`;
+          translation = `${passage[0].toUpperCase()}${passage.slice(1).replace(/ (and|then|so) /g, ', $1 ')}.`;
           mock.scenario = 'normal';
         } else if (mock.scenario === 'translate_label') {
-          translation = `Interlocuteur 1 : EN: ${passage}`;
+          // A speaker label as a model writes it in French (localisation sample).
+          translation = `Interlocuteur 1 : ${code}: ${passage}`;
         }
         const json = JSON.stringify({ translation });
         if (body.stream) {
@@ -294,11 +298,11 @@ export async function startAnthropicMock() {
       if (!body.stream) {
         // Context tracker (structured output)
         const briefing = {
-          topic: 'Esperienza con Python',
-          summary: 'Call di lavoro: il cliente chiede al fornitore della sua esperienza.',
-          key_points: ['Progetto Python'],
-          open_questions: ['Esperienza con Python'],
-          participants: [{ name: 'Speaker 1', role: 'cliente' }],
+          topic: 'Experience with Python',
+          summary: 'Business call: the client asks the supplier about their experience.',
+          key_points: ['Python project'],
+          open_questions: ['Experience with Python'],
+          participants: [{ name: 'Speaker 1', role: 'client' }],
         };
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({
@@ -345,7 +349,7 @@ export async function startAnthropicMock() {
       const hasSearch = (body.tools || []).some((t) => t.type?.startsWith('web_search'));
       if (hasSearch) {
         send('content_block_start', { type: 'content_block_start', index, content_block: { type: 'server_tool_use', id: 'srvtoolu_1', name: 'web_search', input: {} } });
-        send('content_block_delta', { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: '{"query": "python esperienza progetto"}' } });
+        send('content_block_delta', { type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: '{"query": "python experience project"}' } });
         send('content_block_stop', { type: 'content_block_stop', index });
         index += 1;
         send('content_block_start', {
@@ -360,7 +364,7 @@ export async function startAnthropicMock() {
       const isChat = /assistant inside the user's transcription app/.test(JSON.stringify(body.system || ''));
       const parts = mock.scenario !== 'diagrams'
         ? ANSWER_PARTS
-        : (isChat ? DIAGRAM_TEXT : `Le porto tre motivi concreti: esperienza, risultati e motivazione.\n===CONTEXT===\n${DIAGRAM_TEXT}`).match(/[\s\S]{1,60}/g);
+        : (isChat ? DIAGRAM_TEXT : `Three concrete reasons: experience, results and motivation.\n===CONTEXT===\n${DIAGRAM_TEXT}`).match(/[\s\S]{1,60}/g);
       for (const part of parts) {
         send('content_block_delta', { type: 'content_block_delta', index, delta: { type: 'text_delta', text: part } });
         await pause(40);
@@ -373,7 +377,7 @@ export async function startAnthropicMock() {
       if (docTitle) {
         send('content_block_delta', {
           type: 'content_block_delta', index,
-          delta: { type: 'citations_delta', citation: { type: 'char_location', cited_text: '5 anni di esperienza in Python', document_index: 0, document_title: docTitle, start_char_index: 0, end_char_index: 30 } },
+          delta: { type: 'citations_delta', citation: { type: 'char_location', cited_text: '5 years of experience with Python', document_index: 0, document_title: docTitle, start_char_index: 0, end_char_index: 33 } },
         });
       }
       if (hasSearch) {
@@ -382,7 +386,7 @@ export async function startAnthropicMock() {
           delta: { type: 'citations_delta', citation: { type: 'web_search_result_location', url: 'https://example.com/python', title: 'Python guide', encrypted_index: 'x', cited_text: 'Python' } },
         });
       }
-      send('content_block_delta', { type: 'content_block_delta', index, delta: { type: 'text_delta', text: ' (dalla proposta).' } });
+      send('content_block_delta', { type: 'content_block_delta', index, delta: { type: 'text_delta', text: ' (from the proposal).' } });
       send('content_block_stop', { type: 'content_block_stop', index });
       send('message_delta', { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 60 } });
       send('message_stop', { type: 'message_stop' });
