@@ -3084,9 +3084,24 @@ function renderRecControls() {
   }
 }
 
+/** Waits (briefly) for the session's socket when Start is pressed while it is still connecting. */
+function socketReady(ws, timeoutMs = 5000) {
+  if (!ws || ws.readyState !== WebSocket.CONNECTING) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    ws.addEventListener('open', done, { once: true });
+    ws.addEventListener('close', done, { once: true });
+  });
+}
+
 async function startRecording() {
   const s = state.session;
-  if (!s || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
+  await socketReady(state.ws);
+  if (!s || state.session !== s || !state.ws || state.ws.readyState !== WebSocket.OPEN) {
     toast('Connecting to the server, try again in a moment.');
     return;
   }
