@@ -88,7 +88,7 @@ $('#emailForm').addEventListener('submit', async (e) => {
     $('#emailForm').hidden = true;
     $('#codeForm').hidden = false;
     $('#codeHint').textContent = res.devCode
-      ? `Test version: your code is ${res.devCode} (in the public version it is emailed to ${loginEmail}).`
+      ? `Test version: your code is ${res.devCode} (in production it is emailed to ${loginEmail}).`
       : `We sent a code to ${loginEmail}.`;
     $('#codeForm').code.focus();
   } catch (err) {
