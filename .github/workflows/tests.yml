@@ -48,3 +48,26 @@ jobs:
       # both offline demos (server and GitHub Pages) driven in Chromium.
       # No API keys: Soniox, Deepgram, Anthropic and the claude.ai runtime are mocked.
       - run: npm run test:e2e
+
+  interwyse:
+    name: interwyse (server and web app)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            interwyse/package-lock.json
+      # The root install provides the shared provider stand-ins and Playwright.
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # PostgreSQL runs in-process (PGlite); Soniox, Anthropic, Stripe, Google,
+      # Apple and DeviceCheck are local stand-ins.
+      - run: npm ci
+        working-directory: interwyse
+      - run: npm test
+        working-directory: interwyse

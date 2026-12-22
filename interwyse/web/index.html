@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interwyse</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Sign in -->
+  <main class="login" id="login" hidden>
+    <div class="login-card">
+      <div class="brand"><span class="logo">iw</span> Interwyse</div>
+      <p class="tagline">Your assistant for interviews and calls: live transcription and what to answer, with one tap.</p>
+      <form id="emailForm">
+        <label class="field"><span>Email</span><input class="input" type="email" name="email" autocomplete="email" required placeholder="name@example.com"></label>
+        <button class="btn btn-primary btn-block" type="submit">Get a sign-in code</button>
+      </form>
+      <form id="codeForm" hidden>
+        <p class="hint" id="codeHint"></p>
+        <label class="field"><span>6-digit code</span><input class="input code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></label>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <button class="btn btn-ghost btn-block" type="button" id="changeEmail">Usa un’altra email</button>
+      </form>
+      <p class="error" id="loginError" role="alert"></p>
+      <p class="fine">Google and Apple sign-in will come in the next version. The free trial (14 days, 1 hour and 20 Find the answer) starts at the first sign-in.</p>
+    </div>
+  </main>
+
+  <!-- App -->
+  <div class="app" id="app" hidden>
+    <aside class="sidebar">
+      <div class="brand small"><span class="logo">iw</span> Interwyse</div>
+      <button class="btn btn-primary btn-block" id="newSessionBtn" type="button">+ New session</button>
+      <nav class="session-list" id="sessionList" aria-label="Sessions"></nav>
+      <div class="account" id="account"></div>
+    </aside>
+
+    <main class="main">
+      <div class="empty" id="empty">
+        <h1>Welcome to Interwyse</h1>
+        <p>Create a session for each interview or call: choose the languages, upload your CV and the job description, and start recording. During the interview, tap <strong>Find the answer</strong> on a question to know what to answer.</p>
+        <p class="fine">Sessions stay on this device only.</p>
+      </div>
+
+      <section class="session" id="session" hidden>
+        <header class="session-head">
+          <input class="title-input" id="title" aria-label="Session title">
+          <span class="langs" id="langs"></span>
+          <button class="btn btn-ghost btn-small danger" id="deleteBtn" type="button">Delete</button>
+        </header>
+
+        <div class="rec-bar">
+          <select class="select" id="mode" aria-label="Where the conversation takes place">
+            <option value="room">In person</option>
+            <option value="speakers">Call on speakers</option>
+            <option value="headphones">Call in headphones</option>
+          </select>
+          <button class="btn btn-record" id="recordBtn" type="button"><span class="dot"></span><span id="recordLabel">Start</span></button>
+          <button class="btn btn-ghost" id="pauseBtn" type="button" hidden>Pause</button>
+          <span class="meter"><span id="meterFill"></span></span>
+          <span class="timer" id="timer"></span>
+          <span class="rec-note" id="recNote"></span>
+        </div>
+
+        <div class="content">
+          <section class="transcript" aria-label="Transcript">
+            <ol class="blocks" id="blocks"></ol>
+            <div class="live" id="live" hidden></div>
+            <p class="placeholder" id="placeholder">Press <strong>Start</strong>: the transcript will appear here as people speak.</p>
+          </section>
+
+          <aside class="side">
+            <h2>Speakers</h2>
+            <ul class="speakers" id="speakers"></ul>
+            <h2>Documents</h2>
+            <p class="fine">CV, job description, notes: “Find the answer” uses them to answer. PDF, Word, Excel, PowerPoint, images, text.</p>
+            <ul class="docs" id="docs"></ul>
+            <label class="btn btn-small upload">Upload document<input type="file" id="fileInput" multiple hidden></label>
+            <h2>Instructions for the AI</h2>
+            <textarea class="input" id="instructions" rows="4" placeholder="E.g. I am the candidate for Product Manager at Acme. Answer in the first person, concisely."></textarea>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="newDialog">
+    <form method="dialog" id="newForm">
+      <h2>New session</h2>
+      <label class="field"><span>Title</span><input class="input" name="title" placeholder="E.g. Acme interview – Product Manager"></label>
+      <fieldset class="field"><legend>Languages that will be spoken</legend>
+        <div class="chips" id="langChoices"></div>
+      </fieldset>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" value="cancel" type="submit" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="ok" type="submit">Create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="paywall">
+    <h2 id="paywallTitle">Continue with Interwyse</h2>
+    <p id="paywallText"></p>
+    <div class="offer" id="paywallOffer"></div>
+    <p class="fine">Test version: payments will be enabled with the app in the stores.</p>
+    <div class="dialog-actions"><button class="btn btn-primary" type="button" id="paywallClose">Got it</button></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

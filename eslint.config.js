@@ -5,7 +5,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/', 'data/', 'data-demo/', '_site/', 'test-results/', 'playwright-report/'],
+    ignores: ['**/node_modules/', 'data/', 'interwyse/data/', 'data-demo/', '_site/', 'test-results/', 'playwright-report/'],
   },
   js.configs.recommended,
   {
@@ -40,5 +40,19 @@ export default [
     // Callbacks passed to Playwright's page.evaluate() / addInitScript() run in the page.
     files: ['test/e2e/**/*.js', 'test/helpers/claude-runtime-mock.js'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    // Interwyse: its server and tests run in Node, its web app in the browser.
+    files: ['interwyse/src/**/*.js', 'interwyse/test/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['interwyse/web/**/*.js', 'interwyse/test/web.test.js'],
+    ignores: ['interwyse/web/pcm-worklet.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['interwyse/web/pcm-worklet.js'],
+    languageOptions: { globals: globals.audioWorklet },
   },
 ];

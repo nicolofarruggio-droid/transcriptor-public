@@ -1,0 +1,1018 @@
+<title>Interwyse</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the Interwyse iPhone app as it will ship on the App Store, tried inside claude.ai
+   IDEA a real phone in the middle of the chat, with the app running in it
+   PICTURE the device itself: status bar, the live transcript as bubbles, the red record button
+   COLOUR iOS grouped grey ground, white cells, ink #151a2d, Interwyse indigo #3b37d6, red record, green balance
+   TYPE system sans (SF on Apple) with Inter as fallback; 34px large titles, 17px body
+   LAYOUT laptop and chat pane: device centred on a quiet stage with one caption; phone: the app fills the screen */
+:root{color-scheme:light dark;--stage:light-dark(#e9ebf3,#07080d);--bg:light-dark(#f2f2f7,#000);--cell:light-dark(#fff,#1c1c1e);--cell-2:light-dark(#f7f7fb,#2c2c2e);--sep:light-dark(#e2e2e8,#38383a);--ink:light-dark(#151a2d,#f2f2f7);--ink-2:light-dark(#4b5368,#c7c7cc);--ink-3:light-dark(#8a8a8e,#8d8d93);--accent:light-dark(#3b37d6,#8f8cff);--accent-soft:light-dark(#ecebff,#25234d);--on-accent:#fff;--red:light-dark(#e5233f,#ff4d64);--green:light-dark(#0f8a5f,#30d158);--warn:light-dark(#fff4dc,#3a2e12);--bezel:#0b0b0f}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--stage);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+.stage{min-height:100%;display:grid;justify-items:center;align-content:center;gap:12px;padding-block:16px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.caption{font-size:13px;color:var(--ink-2);text-align:center;max-width:430px;margin:0}
+.device{position:relative;width:390px;height:min(844px,calc(100svh - 110px));min-height:520px;border-radius:54px;background:var(--bg);box-shadow:0 0 0 11px var(--bezel),0 0 0 13px #2b2b33,0 30px 60px rgba(0,0,0,.25);overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+.island{position:absolute;top:11px;left:50%;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#000;z-index:30}
+.statusbar{height:54px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px 34px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;z-index:20}
+.statusbar svg{height:12px;fill:currentColor}
+.sb-right{display:flex;gap:6px;align-items:center}
+.home{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink);opacity:.85;z-index:40;pointer-events:none}
+.app{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+.view{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 16px 24px;-webkit-overflow-scrolling:touch}
+.tabbar{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:.5px solid var(--sep);background:color-mix(in srgb,var(--cell) 92%,transparent);backdrop-filter:blur(20px);padding:6px 0 26px}
+.tab{background:none;border:0;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--ink-3);cursor:pointer;padding:4px}
+.tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8}
+.tab[aria-current=true]{color:var(--accent)}
+.large-title{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:6px 0 14px}
+.nav{display:flex;align-items:center;justify-content:space-between;height:44px;margin:0 -8px}
+.fixed-nav{flex:none;margin:0;padding:0 8px;border-bottom:.5px solid var(--sep)}
+.link{background:none;border:0;color:var(--accent);font-size:17px;cursor:pointer;padding:8px;display:inline-flex;align-items:center;gap:2px;min-height:44px}
+.link:disabled{opacity:.4}
+.link.danger{color:var(--red)}
+.btn{border:0;border-radius:14px;font-weight:600;font-size:17px;padding:14px 18px;cursor:pointer;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;background:var(--cell);color:var(--ink)}
+.btn-primary{background:var(--accent);color:var(--on-accent)}
+.btn-apple{background:light-dark(#000,#fff);color:light-dark(#fff,#000)}
+.btn-line{background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep)}
+.btn:disabled{opacity:.5;cursor:default}
+.pill{border:0;border-radius:99px;font-weight:600;font-size:14px;padding:7px 12px;cursor:pointer;background:var(--accent);color:var(--on-accent);min-height:34px}
+.pill.soft{background:var(--accent-soft);color:var(--accent)}
+.input{width:100%;font-size:17px;padding:13px 14px;border:0;border-radius:12px;background:var(--cell);box-shadow:inset 0 0 0 1px var(--sep)}
+.input:focus{outline:2px solid var(--accent)}
+textarea.input{resize:vertical;min-height:90px}
+.group{background:var(--cell);border-radius:12px;overflow:hidden;margin:0 0 22px}
+.group-title{font-size:13px;color:var(--ink-3);margin:0 16px 6px;text-transform:none}
+.cell{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:46px;border-bottom:.5px solid var(--sep);font-size:16px;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;cursor:default}
+.cell:last-child{border-bottom:0}
+button.cell{cursor:pointer}
+.cell .grow{flex:1;min-width:0}
+.cell small{display:block;color:var(--ink-3);font-size:13px;margin-top:1px}
+.cell .val{color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+.chev{color:var(--ink-3);font-size:20px;line-height:1}
+.switch{appearance:none;width:51px;height:31px;border-radius:16px;background:var(--sep);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch:checked{background:var(--green)}
+.switch:checked::after{transform:translateX(20px)}
+/* welcome */
+.welcome{display:flex;flex-direction:column;min-height:100%;padding:24px 8px 8px}
+.app-icon{width:84px;height:84px;border-radius:20px;background:linear-gradient(145deg,#5a56f0,#2a26b8);display:grid;place-items:center;color:#fff;font-weight:800;font-size:34px;letter-spacing:-.03em;box-shadow:0 10px 24px rgba(59,55,214,.35)}
+.welcome h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:22px 0 10px}
+.welcome p{color:var(--ink-2);margin:0 0 16px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:auto;padding-bottom:20px}
+.chips span{background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;border-radius:99px;padding:5px 10px}
+.stack{display:grid;gap:10px}
+.fine{font-size:12px;color:var(--ink-3);text-align:center;margin:12px 0 0}
+.hint{background:light-dark(#e3f6ee,#123326);color:var(--green);border-radius:12px;padding:10px 12px;font-size:14px}
+/* balance card */
+.balance{background:var(--cell);border-radius:16px;padding:14px 16px;margin:0 0 22px;display:grid;gap:8px}
+.balance-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.balance-head b{font-size:16px}
+.balance-head span{font-size:13px;color:var(--ink-3)}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.meter-label{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-2);gap:6px}
+.meter-label b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:6px;border-radius:6px;background:var(--cell-2);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--green);border-radius:6px}
+/* session */
+.session-title{font-size:24px;font-weight:800;letter-spacing:-.01em;border:0;background:none;width:100%;padding:2px 0;margin:0 0 10px}
+.session-title:focus{outline:none;box-shadow:0 2px 0 var(--accent)}
+.bubbles{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.turn{display:flex;flex-direction:column;align-items:flex-start;max-width:100%}
+.turn.me{align-items:flex-end}
+.who-line{font-size:12px;color:var(--ink-3);margin:0 6px 3px;font-variant-numeric:tabular-nums}
+.bubble{background:var(--cell);border-radius:20px 20px 20px 6px;padding:10px 14px;max-width:88%;font-size:16px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.turn.me .bubble{background:var(--accent);color:var(--on-accent);border-radius:20px 20px 6px 20px}
+.bubble.live{opacity:.6;font-style:italic}
+.find{margin:6px 0 0 4px}
+.answer{align-self:stretch;margin-top:8px;background:var(--cell);border-radius:16px;padding:12px 14px;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.answer-label{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.answer-say{font-size:16.5px;line-height:1.5}
+.answer-say p,.answer-more p{margin:0 0 8px}
+.answer-more{margin-top:6px;font-size:14.5px;color:var(--ink-2)}
+.answer-more summary{cursor:pointer;font-weight:600;color:var(--ink);padding:4px 0}
+.answer-more ul{margin:6px 0;padding-left:18px}
+.answer-actions{display:flex;gap:8px;margin-top:8px}
+.answer-error{color:var(--red);font-size:14px;margin:6px 0 0}
+mark.placeholder{background:var(--warn);color:inherit;border-radius:4px;padding:0 2px}
+.cursor{display:inline-block;width:7px;height:1em;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.ask{align-self:stretch;background:var(--accent-soft);border-radius:16px;padding:10px 14px}
+.ask-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.ask-head span{font-weight:500;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ask-q{font-size:14px;color:var(--ink-2);margin:0 0 6px;overflow-wrap:anywhere}
+.ask-a{font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.ask-a p{margin:0 0 8px}
+.ask-a ul,.ask-a ol{margin:4px 0 8px;padding-left:20px}
+.empty{text-align:center;color:var(--ink-2);padding:40px 12px;font-size:15px}
+.empty b{display:block;color:var(--ink);font-size:19px;margin-bottom:6px}
+.dock{flex:none;background:color-mix(in srgb,var(--cell) 94%,transparent);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding:10px 16px 28px;display:grid;gap:10px}
+.dock-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--cell-2);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:7px 4px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--cell);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.rec{width:66px;height:66px;border-radius:50%;border:4px solid var(--sep);background:var(--cell);display:grid;place-items:center;cursor:pointer;padding:0}
+.rec i{width:48px;height:48px;border-radius:50%;background:var(--red);transition:all .2s}
+.rec.on i{width:24px;height:24px;border-radius:6px}
+.rec-time{font-size:13px;font-weight:600;color:var(--red);font-variant-numeric:tabular-nums;text-align:right}
+.icon-btn{border:0;background:var(--cell-2);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;justify-self:end}
+.icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.type-row{display:flex;gap:8px}
+.type-row .input{padding:10px 12px;font-size:16px}
+.type-row .pill{flex:none;min-height:44px}
+/* sheets and toasts, inside the device */
+.sheet-wrap{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;max-height:92%;overflow-y:auto;border-radius:14px 14px 0 0;padding:8px 16px 0}
+.sheet::after{content:"";display:block;height:28px}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 6px}
+.sheet h2{font-size:24px;line-height:1.15;letter-spacing:-.02em;margin:8px 0 6px}
+.sheet .lead{color:var(--ink-2);font-size:15px;margin:0 0 16px}
+.choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:.5px solid var(--sep);padding:12px 16px;cursor:pointer;min-height:58px}
+.choice:last-child{border-bottom:0}
+.choice .grow{flex:1;min-width:0}
+.choice b{font-size:17px}
+.choice small{display:block;color:var(--ink-3);font-size:13px;margin-top:1px}
+.choice[aria-checked=true]{background:var(--accent-soft)}
+.radio{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--sep);flex:none;transition:box-shadow .15s}
+.choice[aria-checked=true] .radio{box-shadow:inset 0 0 0 7px var(--accent)}
+.choice-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.price{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.price small{display:inline;font-weight:500;color:var(--ink-3);font-size:12px;margin:0}
+.feats{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.feat{background:#3b37d6;color:#fff;border-radius:7px;padding:3px 7px;font-size:12.5px;font-weight:600;white-space:nowrap;line-height:1.25}
+.feat b{font-size:14px;font-weight:800;margin-right:3px}
+.choice{gap:10px;padding:12px 14px}
+.choice .linked{display:block;color:var(--ink-3);font-size:12.5px;margin-top:5px}
+.tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:var(--green);background:light-dark(#e3f6ee,#123326);border-radius:6px;padding:1px 6px;vertical-align:2px}
+.sheet-foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 14px;margin-top:-8px}
+.toast.top{bottom:auto;top:64px}
+.buy{background:var(--cell);border-radius:16px;padding:16px;display:grid;gap:8px;font-size:15px;margin-bottom:14px}
+.buy-row{display:flex;justify-content:space-between;gap:10px}
+.buy-row span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;z-index:60;background:color-mix(in srgb,var(--ink) 92%,transparent);color:var(--bg);border-radius:14px;padding:11px 14px;font-size:14px;text-align:center}
+@media(prefers-reduced-motion:reduce){.cursor{animation:none}.switch,.switch::after,.rec i{transition:none}}
+/* on a real phone the app is the whole screen */
+@media(max-width:500px){
+  .stage{padding:0;display:block;height:100%;min-height:0}
+  .caption{display:none}
+  .device{width:100%;height:100%;min-height:0;border-radius:0;box-shadow:none}
+  .island,.statusbar,.home{display:none}
+  .app{padding-top:env(safe-area-inset-top,0px)}
+  .tabbar,.dock{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+}
+</style>
+
+<div class="stage">
+  <p class="caption">Prototype of the Interwyse iPhone app · microphone and answers use your claude.ai · simulated payments, no charge</p>
+  <div class="device" id="device">
+    <div class="island"></div>
+    <div class="statusbar"><span id="clock">9:41</span><span class="sb-right">
+      <svg viewBox="0 0 18 12" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg viewBox="0 0 16 12" aria-hidden="true"><path d="M8 2.2a9.6 9.6 0 0 1 6.6 2.6l1.1-1.2A11.3 11.3 0 0 0 8 .5 11.3 11.3 0 0 0 .3 3.6l1.1 1.2A9.6 9.6 0 0 1 8 2.2Zm0 3.4a6.2 6.2 0 0 1 4.2 1.6l1.1-1.2A7.9 7.9 0 0 0 8 3.9a7.9 7.9 0 0 0-5.3 2.1l1.1 1.2A6.2 6.2 0 0 1 8 5.6Zm0 3.4c.8 0 1.5.3 2 .8L8 12 6 9.8c.5-.5 1.2-.8 2-.8Z"/></svg>
+      <svg viewBox="0 0 27 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="1.6"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".4"/></svg>
+    </span></div>
+    <div class="app" id="app"></div>
+    <div class="home"></div>
+  </div>
+</div>
+
+<script>
+{
+// Minimal, safe Markdown renderer for AI answers: the text is HTML-escaped
+// first, then a small subset of Markdown is turned into tags.
+
+// An answer is the words to say, a line "===CONTEXT===", then more context.
+// While it streams, a separator still being written is kept out of view.
+const SPLIT_LINE = /(?:^|\n)[ \t]*={3,}[ \t]*\p{L}[\p{L} ]{0,24}={3,}[ \t]*(?:\n|$)/u;
+const PARTIAL_SPLIT = /(?:^|\n)[ \t]*=+[ \t]*[\p{L} ]{0,24}=*[ \t]*$/u;
+
+function splitAnswer(text = '') {
+  const m = SPLIT_LINE.exec(text);
+  if (m) return { say: text.slice(0, m.index).trim(), more: text.slice(m.index + m[0].length).trim() };
+  const tail = PARTIAL_SPLIT.exec(text);
+  return { say: (tail ? text.slice(0, tail.index) : text).trim(), more: '' };
+}
+
+function escapeHtml(text) {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function inlineMarkup(text, placeholders) {
+  const codes = [];
+  let out = text.replace(/`([^`\n]+)`/g, (_m, code) => {
+    codes.push(code);
+    return `\u0000${codes.length - 1}\u0000`;
+  });
+  out = out
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_\n]+)__/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>')
+    .replace(/(^|[^_\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
+  // [your example] placeholders the user has to fill in (not links)
+  if (placeholders) out = out.replace(/\[([^\]\n]{2,80})\](?![(<])/g, '<mark class="placeholder">[$1]</mark>');
+  return out.replace(/\u0000(\d+)\u0000/g, (_m, i) => `<code>${codes[Number(i)]}</code>`);
+}
+
+/** `placeholders`: highlight [bracketed] parts the user has to fill in (answers). */
+function renderMarkdown(source, { placeholders = true } = {}) {
+  const inline = (text) => inlineMarkup(text, placeholders);
+  const lines = escapeHtml(String(source || '')).split('\n');
+  const html = [];
+  let list = null; // 'ul' | 'ol'
+  let para = [];
+  let inCode = false;
+  let code = [];
+
+  const flushPara = () => {
+    if (para.length) html.push(`<p>${inline(para.join('<br>'))}</p>`);
+    para = [];
+  };
+  const closeList = () => {
+    if (list) html.push(`</${list}>`);
+    list = null;
+  };
+
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    if (/^```/.test(line.trim())) {
+      if (inCode) {
+        html.push(`<pre><code>${code.join('\n')}</code></pre>`);
+        code = [];
+        inCode = false;
+      } else {
+        flushPara();
+        closeList();
+        inCode = true;
+      }
+      continue;
+    }
+    if (inCode) {
+      code.push(raw);
+      continue;
+    }
+    if (!line.trim()) {
+      flushPara();
+      closeList();
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.*)$/);
+    if (heading) {
+      flushPara();
+      closeList();
+      const level = Math.min(4, heading[1].length + 2);
+      html.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+      continue;
+    }
+    const bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+    const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if (bullet || numbered) {
+      flushPara();
+      const type = bullet ? 'ul' : 'ol';
+      if (list !== type) {
+        closeList();
+        html.push(`<${type}>`);
+        list = type;
+      }
+      html.push(`<li>${inline((bullet || numbered)[1])}</li>`);
+      continue;
+    }
+    const quote = line.match(/^&gt;\s?(.*)$/);
+    if (quote) {
+      flushPara();
+      closeList();
+      html.push(`<blockquote>${inline(quote[1])}</blockquote>`);
+      continue;
+    }
+    closeList();
+    para.push(line.trim());
+  }
+  if (inCode) html.push(`<pre><code>${code.join('\n')}</code></pre>`);
+  flushPara();
+  closeList();
+  return html.join('');
+}
+
+
+const HOUR = 3600, DAY = 86400000, KEY = 'interwyse-app-demo-v2';
+const TRIAL = { days: 14, seconds: HOUR, answers: 20 };
+/** Monthly plans: hours of recording and Find the answer (questions to the assistant included) every month. */
+const PLANS = [
+  ['base', 'Base', 3, 60, 999, 10], ['m', 'M', 5, 100, 1599, 10], ['l', 'L', 10, 200, 2999, 10], ['xl', 'XL', 20, 400, 5799, 50],
+  ['xxl', 'XXL', 30, 600, 8599, 50], ['pro', 'Pro', 50, 1000, 13999, 50], ['max', 'Max', 100, 2000, 27999, 100], ['ultra', 'Ultra', 200, 4000, 49999, 100],
+].map(([id, name, h, answers, priceCents, linked], rank) => ({ id, name, rank, seconds: h * HOUR, answers, priceCents, linked }));
+const planOf = (id) => PLANS.find((p) => p.id === id) || PLANS[0];
+/** The hours and the Find the answer of a plan, as white labels. */
+const feats = (p) => el('div', { class: 'feats' },
+  el('span', { class: 'feat' }, el('b', {}, String(p.seconds / HOUR)), 'hours'),
+  el('span', { class: 'feat' }, el('b', {}, p.answers.toLocaleString('en-GB')), 'Find the answer'));
+const $ = (s, root = document) => root.querySelector(s);
+const euro = (c) => `€${(c / 100).toFixed(2)}`;
+const hm = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`; };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const hhmm = (t) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const uid = () => Math.random().toString(36).slice(2, 10);
+const ICON = {
+  list: '<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+  person: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+};
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'html') n.innerHTML = v; // only for the fixed icons above
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k);
+  return n;
+};
+
+// ---------------------------------------------------------------------------
+// State: the account (kept by the server in the real app) and the sessions
+// (kept on the phone). In this prototype both stay in this browser.
+// ---------------------------------------------------------------------------
+let S = load() || { account: null, sessions: [], offset: 0 };
+const ui = { view: 'welcome', session: null, email: '', code: '', draft: '' };
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* not kept in this view */ } }
+const now = () => Date.now() + (S.offset || 0);
+
+/** The month renews: a change to a smaller plan starts now; the renewal is charged. */
+function renew() {
+  const a = S.account, p = a?.plan;
+  if (!p) return;
+  while (!p.canceled && p.periodEnd <= now()) {
+    if (p.next) { p.tier = p.next; p.next = null; }
+    p.periodStart = p.periodEnd;
+    p.periodEnd += 30 * DAY;
+    a.used.plan = { seconds: 0, answers: 0 };
+    a.purchases.unshift({ t: p.periodStart, name: `${planOf(p.tier).name} plan · monthly renewal`, cents: planOf(p.tier).priceCents });
+    save();
+  }
+}
+
+function balance() {
+  renew();
+  const a = S.account, t = now();
+  const plan = a.plan && a.plan.periodEnd > t ? a.plan : null;
+  const tier = plan ? planOf(plan.tier) : null;
+  const trial = !plan && t < a.trialEnds;
+  const left = { seconds: 0, answers: 0 }, total = { seconds: 0, answers: 0 };
+  for (const k of ['seconds', 'answers']) {
+    if (trial) { left[k] += Math.max(0, TRIAL[k] - a.used.trial[k]); total[k] += TRIAL[k]; }
+    if (plan) { left[k] += Math.max(0, tier[k] - a.used.plan[k]); total[k] += tier[k]; }
+  }
+  const status = plan ? 'subscribed' : trial ? 'trial' : 'payment_required';
+  return { plan, tier, trial, left, total, status };
+}
+
+/** Uses the balance: the trial, or the month of the plan. */
+function consume(kind, n) {
+  const a = S.account, b = balance();
+  let got = 0;
+  if (b.trial) { got = Math.max(0, Math.min(n, TRIAL[kind] - a.used.trial[kind])); a.used.trial[kind] += got; }
+  if (b.plan) { got = Math.max(0, Math.min(n, b.tier[kind] - a.used.plan[kind])); a.used.plan[kind] += got; }
+  save();
+  return got;
+}
+
+const linkedLimit = () => { const b = balance(); return b.plan ? b.tier.linked : PLANS[0].linked; };
+const caps = { dictation: null, sample: null };
+
+// ---------------------------------------------------------------------------
+// Screens
+// ---------------------------------------------------------------------------
+function render() {
+  const app = $('#app');
+  const signedIn = S.account && !S.signedOut;
+  if (!signedIn && !['welcome', 'email', 'code'].includes(ui.view)) ui.view = 'welcome';
+  if (signedIn && ['welcome', 'email', 'code'].includes(ui.view)) ui.view = 'sessions';
+  const keepSheet = $('.sheet-wrap', app);
+  const screens = { welcome: welcomeView, email: emailView, code: codeView, sessions: sessionsView, session: sessionView, account: accountView };
+  app.replaceChildren(...[].concat(screens[ui.view]()));
+  if (keepSheet) app.append(keepSheet);
+  if (ui.view === 'session') scrollToEnd();
+}
+
+const tabbar = (active) => el('nav', { class: 'tabbar' },
+  el('button', { class: 'tab', type: 'button', 'aria-current': String(active === 'sessions'), onclick: () => go('sessions') }, el('span', { html: ICON.list }), 'Sessions'),
+  el('button', { class: 'tab', type: 'button', 'aria-current': String(active === 'account'), onclick: () => go('account') }, el('span', { html: ICON.person }), 'Account'));
+function go(view, session) { if (view !== 'session') stopRecording(); ui.view = view; if (session) ui.session = session; render(); }
+
+function welcomeView() {
+  return el('div', { class: 'view' }, el('div', { class: 'welcome' },
+    el('div', { class: 'app-icon' }, 'iw'),
+    el('h1', {}, 'Your interview assistant'),
+    el('p', {}, 'It transcribes the conversation live and, with one tap, suggests what to answer from your CV and your documents.'),
+    el('div', { class: 'chips' }, ['14 days free', '1 hour of recording', '20 Find the answer', 'AI assistant', 'No card'].map((t) => el('span', {}, t))),
+    el('div', { class: 'stack' },
+      el('button', { class: 'btn btn-apple', type: 'button', onclick: () => signedIn('demo.apple@example.com') }, 'Sign in with Apple'),
+      el('button', { class: 'btn btn-line', type: 'button', onclick: () => signedIn('demo.google@example.com') }, 'Continue with Google'),
+      el('button', { class: 'btn btn-line', type: 'button', onclick: () => go('email') }, 'Continue with email')),
+    el('p', { class: 'fine' }, 'By continuing you accept the Terms and the Privacy Policy. Always ask the other participants for consent before recording.')));
+}
+
+function emailView() {
+  const form = el('form', { class: 'stack', onsubmit: (e) => {
+    e.preventDefault();
+    const email = $('#email').value.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Enter a valid email address.');
+    ui.email = email; ui.code = String(100000 + Math.floor(Math.random() * 900000));
+    go('code');
+  } }, el('input', { class: 'input', id: 'email', type: 'email', autocomplete: 'email', placeholder: 'name@example.com', required: true, value: S.account?.email || '' }),
+  el('button', { class: 'btn btn-primary', type: 'submit' }, 'Get the code'));
+  return el('div', { class: 'view' }, el('div', { class: 'nav' }, el('button', { class: 'link', type: 'button', onclick: () => go('welcome') }, '‹ Back')),
+    el('h1', { class: 'large-title' }, 'Sign in with email'), el('p', { style: 'color:var(--ink-2);margin:0 0 16px;font-size:16px' }, 'We send you a 6-digit code. No password.'), form);
+}
+
+function codeView() {
+  const form = el('form', { class: 'stack', onsubmit: (e) => {
+    e.preventDefault();
+    if ($('#code').value.trim() !== ui.code) return toast('Wrong code: try again.');
+    signedIn(ui.email);
+  } }, el('div', { class: 'hint' }, `In the real app the code is emailed to ${ui.email}. In the prototype, here it is: ${ui.code}`),
+  el('input', { class: 'input', id: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: 'Code', required: true }),
+  el('button', { class: 'btn btn-primary', type: 'submit' }, 'Sign in'));
+  return el('div', { class: 'view' }, el('div', { class: 'nav' }, el('button', { class: 'link', type: 'button', onclick: () => go('email') }, '‹ Email')),
+    el('h1', { class: 'large-title' }, 'Enter the code'), form);
+}
+
+function signedIn(email) {
+  const returning = S.account?.email === email;
+  if (!returning) {
+    const t = now();
+    S = { account: { email, trialEnds: t + TRIAL.days * DAY, used: { trial: { seconds: 0, answers: 0 }, plan: { seconds: 0, answers: 0 } }, plan: null, members: [], translation: false, purchases: [] }, sessions: [exampleSession()], offset: 0 };
+  }
+  S.signedOut = false;
+  save();
+  go('sessions');
+  toast(returning ? 'Welcome back: your sessions are still here.' : 'The free trial has started: 14 days, 1 hour and 20 Find the answer.');
+}
+
+function balanceCard() {
+  const b = balance(), a = S.account;
+  const head = b.status === 'trial' ? ['Free trial', `until ${day(a.trialEnds)}`]
+    : b.status === 'subscribed' ? [`${b.tier.name} plan${b.plan.canceled ? ' · cancelled' : ''}`, b.plan.canceled ? `active until ${day(b.plan.periodEnd)}` : b.plan.next ? `moves to ${planOf(b.plan.next).name} on ${day(b.plan.periodEnd)}` : `renews on ${day(b.plan.periodEnd)}`]
+    : ['Trial over', 'subscribe to continue'];
+  const meter = (label, value, left, total) => el('div', {}, el('div', { class: 'meter-label' }, el('span', {}, label), el('b', {}, value)), el('div', { class: 'bar' }, el('i', { style: `width:${total ? Math.min(100, (100 * left) / total) : 0}%` })));
+  return el('div', { class: 'balance' },
+    el('div', { class: 'balance-head' }, el('div', {}, el('b', {}, head[0]), el('br'), el('span', {}, head[1])),
+      el('button', { class: `pill ${b.status === 'subscribed' ? 'soft' : ''}`, type: 'button', onclick: () => openPlans() }, b.status === 'subscribed' ? 'Change plan' : 'Subscribe')),
+    el('div', { class: 'meters' }, meter('Recording', hm(b.left.seconds), b.left.seconds, b.total.seconds), meter('Find the answer', String(b.left.answers), b.left.answers, b.total.answers)));
+}
+
+function sessionsView() {
+  const list = S.sessions.map((s) => el('button', { class: 'cell', type: 'button', onclick: () => go('session', s.id) },
+    el('div', { class: 'grow' }, el('div', { style: 'font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, s.title || 'Untitled'),
+      el('small', {}, `${day(s.created)} · ${s.turns.length} turns${Object.keys(s.answers).length ? ` · ${Object.keys(s.answers).length} answers` : ''}`)),
+    el('span', { class: 'chev' }, '›')));
+  return [el('div', { class: 'view' },
+    el('div', { class: 'nav' }, el('span'), el('button', { class: 'link', type: 'button', onclick: newSession, 'aria-label': 'New session' }, '＋ New')),
+    el('h1', { class: 'large-title' }, 'Sessions'),
+    balanceCard(),
+    list.length ? el('div', { class: 'group' }, list) : el('div', { class: 'empty' }, el('b', {}, 'No sessions'), 'Tap “New” before your next interview.'),
+    el('p', { class: 'fine' }, 'Transcripts stay on this device.')), tabbar('sessions')];
+}
+
+function newSession() {
+  const s = { id: uid(), title: `Interview of ${new Date(now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`, created: now(), instructions: '', docs: [], turns: [], answers: {} };
+  S.sessions.unshift(s);
+  save();
+  go('session', s.id);
+}
+
+function exampleSession() {
+  const t = now() - 6 * 60000;
+  const turn = (who, sec, text) => ({ id: uid(), who, t: t + sec * 1000, text });
+  return {
+    id: uid(), title: 'Example · Product Manager interview', created: t, instructions: 'I am the candidate. Answer naturally and concretely.',
+    docs: [{ id: uid(), name: 'CV Alex Martin (example).txt', text: 'Alex Martin, Product Manager.\nExperience: 2021–present Product Manager at Fintra (digital payments): launched the app for small shops, from 0 to 40,000 merchants in 18 months; cut sign-up drop-off by 32% with a three-step onboarding. 2018–2021 Business Analyst at Logis (logistics): delivery dashboard used by 300 drivers.\nSkills: customer discovery, SQL, A/B tests, roadmaps, a team of 8 developers.\nLanguages: English, French B2.' },
+      { id: uid(), name: 'Acme job description (example).txt', text: 'Acme is looking for a Product Manager for its new invoicing app for freelancers. Requirements: 3+ years as a PM, experience with B2B or fintech products, able to lead discovery and metrics, fluent English. Based in London, hybrid.' }],
+    turns: [
+      turn('them', 0, 'Good morning Alex, thank you for being here. Let us start with your background.'),
+      turn('me', 6, 'Good morning, thank you for having me.'),
+      turn('them', 14, 'Tell us about a product you launched and how you measured whether it was working.'),
+    ],
+    answers: {},
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A session: the live transcript, «Find the answer», the record dock
+// ---------------------------------------------------------------------------
+const cur = () => S.sessions.find((s) => s.id === ui.session) || null;
+let who = 'them';
+const live = { on: false, text: '', lastFinal: 0, timer: null, seconds: 0 };
+
+function sessionView() {
+  const s = cur();
+  if (!s) { ui.view = 'sessions'; return sessionsView(); }
+  const title = el('input', { class: 'session-title', value: s.title, 'aria-label': 'Session title', oninput: (e) => { s.title = e.target.value; save(); } });
+  const nav = el('div', { class: 'nav fixed-nav' }, el('button', { class: 'link', type: 'button', onclick: () => go('sessions') }, '‹ Sessions'),
+    el('button', { class: 'link', type: 'button', onclick: openDocs }, `Documents${s.docs.length ? ` (${s.docs.length})` : ''}`));
+  const view = el('div', { class: 'view', id: 'sessionScroll' }, title, el('div', { class: 'bubbles', id: 'bubbles' }, bubbles(s)));
+  return [nav, view, dock()];
+}
+
+function bubbles(s) {
+  s.chat ||= [];
+  if (!s.turns.length && !s.chat.length && !live.text) {
+    return [el('div', { class: 'empty' }, el('b', {}, 'Ready to start'), caps.dictation
+      ? 'Tap the red button and speak, choosing below who is speaking. Every question from the other speaker has “Find the answer”; at the bottom you can ask the AI assistant anything.'
+      : 'The microphone is not available in this view (it needs Chrome, Edge or the Claude desktop app). You can still ask the AI assistant below.')];
+  }
+  const items = [...s.turns.map((t) => ({ t: t.t, node: () => turnNode(s, t) })), ...s.chat.map((m) => ({ t: m.t, node: () => chatNode(m) }))].sort((a, b) => a.t - b.t);
+  const nodes = items.map((i) => i.node());
+  if (live.text) nodes.push(el('div', { class: `turn ${who}` }, el('div', { class: 'who-line' }, who === 'me' ? 'Me' : 'Speaker'), el('div', { class: 'bubble live' }, live.text)));
+  return nodes;
+}
+
+function turnNode(s, t) {
+  const node = el('div', { class: `turn ${t.who}`, 'data-turn': t.id },
+    el('div', { class: 'who-line' }, `${t.who === 'me' ? 'Me' : 'Speaker'} · ${hhmm(t.t)}`),
+    el('div', { class: 'bubble' }, t.text),
+    t.who === 'them' && !s.answers[t.id] ? el('button', { class: 'pill find', type: 'button', onclick: () => findAnswer(t.id) }, 'Find the answer') : null);
+  if (s.answers[t.id]) node.append(answerNode(s.answers[t.id], t.id));
+  return node;
+}
+
+function answerNode(a, turnId) {
+  const { say, more } = splitAnswer(a.text || '');
+  const box = el('div', { class: 'answer' }, el('div', { class: 'answer-label' }, a.status === 'writing' && !a.text ? 'Writing the answer…' : 'To say'));
+  const sayNode = el('div', { class: 'answer-say' });
+  sayNode.innerHTML = renderMarkdown(say);
+  if (a.status === 'writing' && a.text && !more) sayNode.append(el('span', { class: 'cursor' }));
+  box.append(sayNode);
+  if (more) { const body = el('div'); body.innerHTML = renderMarkdown(more); box.append(el('details', { class: 'answer-more' }, el('summary', {}, 'More detail'), body)); }
+  if (a.status === 'error') box.append(el('p', { class: 'answer-error' }, a.error));
+  box.append(el('div', { class: 'answer-actions' }, a.status === 'writing'
+    ? el('button', { class: 'pill soft', type: 'button', onclick: () => a.ctl?.abort() }, 'Stop')
+    : [el('button', { class: 'pill soft', type: 'button', onclick: () => findAnswer(turnId) }, 'Regenerate'),
+      el('button', { class: 'pill soft', type: 'button', onclick: () => { delete cur().answers[turnId]; save(); refreshBubbles(); } }, 'Close')]));
+  return box;
+}
+
+function dock() {
+  const ask = el('form', { class: 'type-row', onsubmit: (e) => { e.preventDefault(); askAssistant($('#askInput').value); } },
+    el('input', { class: 'input', id: 'askInput', enterkeyhint: 'send', placeholder: 'Ask the AI assistant…', 'aria-label': 'Question for the AI assistant', value: ui.draft || '', oninput: (e) => { ui.draft = e.target.value; } }),
+    el('button', { class: 'pill', type: 'submit' }, 'Find the answer'));
+  return el('div', { class: 'dock' },
+    ask,
+    el('div', { class: 'dock-row' },
+      el('div', { class: 'seg', role: 'group', 'aria-label': 'Who is speaking' },
+        ['them', 'me'].map((w) => el('button', { type: 'button', 'aria-pressed': String(who === w), onclick: () => { who = w; live.lastFinal = 0; render(); } }, w === 'me' ? 'Me' : 'Speaker'))),
+      el('button', { class: `rec ${live.on ? 'on' : ''}`, type: 'button', id: 'recBtn', 'aria-label': live.on ? 'Stop recording' : 'Start recording', onclick: toggleRecording }, el('i')),
+      el('div', { class: 'rec-time', id: 'recTime' }, live.on ? mmss(live.seconds) : '')));
+}
+
+function refreshBubbles() {
+  const box = $('#bubbles');
+  if (!box || !cur()) return;
+  const scroller = $('#sessionScroll');
+  const atEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 90;
+  box.replaceChildren(...bubbles(cur()));
+  if (atEnd) scrollToEnd();
+}
+function scrollToEnd() { const v = $('#sessionScroll'); if (v) v.scrollTop = v.scrollHeight; }
+
+function toggleRecording() {
+  if (live.on) return stopRecording();
+  const d = caps.dictation;
+  if (!d) return toast('The microphone works in Chrome or Edge and in the Claude desktop app.');
+  if (balance().left.seconds <= 0) return openPlans(paywallReason('seconds'));
+  d.start({ language: 'en' }).catch((err) => {
+    if (err?.code === 'not_granted') { caps.dictation = null; toast('Microphone not allowed: you can type the turns.'); }
+    else toast('The recording did not start: try again.');
+    setRecording(false);
+  });
+  setRecording(true);
+}
+
+function setRecording(on) {
+  live.on = on;
+  clearInterval(live.timer);
+  if (on) {
+    live.seconds = 0;
+    live.timer = setInterval(() => {
+      // Recording time is counted while listening.
+      if (consume('seconds', 1) < 1) { stopRecording(); openPlans(paywallReason('seconds')); return; }
+      live.seconds += 1;
+      const t = $('#recTime'); if (t) t.textContent = mmss(live.seconds);
+    }, 1000);
+  } else if (live.text) { addText(live.text); live.text = ''; }
+  if (ui.view === 'session') render();
+}
+
+function stopRecording() {
+  if (!live.on) return;
+  caps.dictation?.stop().catch(() => {});
+  setRecording(false);
+}
+
+/** One bubble per turn, until the speaker changes or stays silent more than 5 seconds. */
+function addText(text) {
+  const s = cur();
+  text = String(text || '').trim();
+  if (!s || !text) return;
+  const last = s.turns.at(-1);
+  if (last && last.who === who && now() - live.lastFinal < 5000) last.text += ` ${text}`;
+  else s.turns.push({ id: uid(), who, t: now(), text });
+  live.lastFinal = now();
+  save();
+  refreshBubbles();
+}
+
+function bindDictation(d) {
+  d.onPartial(({ text }) => { live.text = text; refreshBubbles(); });
+  d.onFinal(({ text }) => { live.text = ''; addText(text); });
+  d.onState(({ state, reason }) => {
+    if (state !== 'idle' || !live.on) return;
+    setRecording(false);
+    if (reason === 'time_limit') toast('Dictation stops after 60 minutes: tap the red button again.');
+    else if (reason === 'hidden') toast('Recording paused: the page was not visible.');
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The AI assistant: questions typed at the bottom, sent with «Find the answer».
+// Each one counts as one Find the answer (Claude Haiku 5.5).
+// ---------------------------------------------------------------------------
+const ASSISTANT = `You are the AI assistant inside Interwyse, an interview assistant app. The user is in, or has just had, a conversation that is being transcribed automatically: a job interview, a work call or a meeting. They type questions to you on their phone, often while the conversation is still going on, so they need to be able to read your reply at a glance.
+
+What you can answer: what was said and by whom, summaries, facts, names, figures and dates mentioned, what the other person seems to be looking for, how to reply or what to ask next, how to phrase something, and anything that connects the conversation with the user's documents (CV, job description, notes).
+
+How to answer:
+- Base your answers on the transcript and on the user's documents and notes. When something is not in them, say so plainly instead of guessing; you may then add what you know, marked as such.
+- The transcript comes from speech recognition: words can be misheard and speakers mislabeled. Read it charitably in context.
+- The transcript may still be growing: answer about what has been said so far.
+- Be brief and direct: a few sentences or a few short bullet points, longer only when asked. When the user asks what to say, write the words to say, in the first person.
+- Reply in the language the user writes in.`;
+
+function chatNode(m) {
+  const a = el('div', { class: 'ask-a' });
+  a.innerHTML = renderMarkdown(m.text || '', { placeholders: false });
+  if (m.status === 'writing' && !m.text) a.textContent = 'Thinking…';
+  if (m.status === 'writing' && m.text) a.append(el('span', { class: 'cursor' }));
+  return el('div', { class: 'ask', 'data-chat': m.id },
+    el('div', { class: 'ask-head' }, 'AI assistant', el('span', {}, hhmm(m.t))),
+    el('p', { class: 'ask-q' }, `«${m.q}»`),
+    a,
+    m.status === 'error' ? el('p', { class: 'answer-error' }, m.error) : null,
+    el('div', { class: 'answer-actions' }, m.status === 'writing'
+      ? el('button', { class: 'pill soft', type: 'button', onclick: () => m.ctl?.abort() }, 'Stop')
+      : [m.status === 'error' ? el('button', { class: 'pill soft', type: 'button', onclick: () => { removeChat(m); askAssistant(m.q); } }, 'Try again') : null,
+        el('button', { class: 'pill soft', type: 'button', onclick: () => removeChat(m) }, 'Close')]));
+}
+function removeChat(m) { const s = cur(); s.chat = s.chat.filter((x) => x !== m); save(); refreshBubbles(); }
+
+function assistantInput(s, question) {
+  let lines = s.turns.map((t) => `${t.who === 'me' ? 'Me (the user)' : 'Speaker'}: ${t.text}`);
+  while (lines.join('\n').length > 60000 && lines.length > 1) lines = lines.slice(1);
+  let room = 120000;
+  const docs = s.docs.map((d) => { const text = d.text.slice(0, Math.max(0, room)); room -= text.length; return text ? `<document name="${d.name.replace(/[<>"&]/g, ' ')}">\n${text}\n</document>` : ''; }).filter(Boolean);
+  const context = [
+    ASSISTANT,
+    s.instructions?.trim() ? `Notes from the user about this conversation:\n<user_notes>\n${s.instructions.trim()}\n</user_notes>` : '',
+    docs.length ? `<documents>\n${docs.join('\n')}\n</documents>` : '',
+    `<transcript>\n${lines.join('\n') || '(nothing transcribed yet)'}\n</transcript>`,
+    'The user\'s messages follow.',
+  ].filter(Boolean).join('\n\n');
+  const turns = [{ role: 'user', content: context }];
+  for (const m of s.chat.filter((x) => x.status === 'done' && x.text).slice(-10)) turns.push({ role: 'user', content: m.q }, { role: 'assistant', content: m.text });
+  turns.push({ role: 'user', content: question });
+  return turns;
+}
+
+async function askAssistant(question) {
+  const s = cur();
+  question = String(question || '').trim();
+  if (!s || !question) return;
+  if (!caps.sample) return toast('Claude cannot be reached in this view: open the page on claude.ai.');
+  if (balance().left.answers <= 0) return openPlans(paywallReason('answers'));
+  s.chat ||= [];
+  const input = assistantInput(s, question);
+  const m = { id: uid(), t: now(), q: question, text: '', status: 'writing', ctl: new AbortController() };
+  s.chat.push(m);
+  ui.draft = '';
+  const field = $('#askInput'); if (field) field.value = '';
+  refreshBubbles(); scrollToEnd();
+  const paint = () => { const node = document.querySelector(`[data-chat="${m.id}"]`); if (node) node.replaceWith(chatNode(m)); };
+  try {
+    const res = await caps.sample(input, {
+      model: 'claude-haiku-5-5', modelTier: 'quick', signal: m.ctl.signal, cache: false,
+      onText: ({ text }) => { m.text = text; paint(); },
+    });
+    m.text = res.text;
+    m.status = 'done';
+    consume('answers', 1); // each question to the assistant counts as one Find the answer
+  } catch (err) {
+    m.status = err?.code === 'cancelled' && m.text ? 'done' : 'error';
+    m.error = { not_granted: 'You did not allow this page to use Claude.', rate_limited: 'Too many requests right now: try again shortly.', cancelled: 'Answer stopped.' }[err?.code] || 'The answer failed: try again.';
+  }
+  delete m.ctl;
+  save();
+  paint();
+}
+
+// ---------------------------------------------------------------------------
+// «Find the answer»: Claude Haiku 5.5, as in the public app
+// ---------------------------------------------------------------------------
+const SYSTEM = `You are a live assistant for someone who is in a conversation right now: a job interview, a work call or a meeting. The conversation is transcribed automatically. When the user taps "Find the answer" on a passage of the transcript, you write what they should say in reply, usually the answer to a question someone has just asked them. They will read your words aloud while the other person waits.
+
+Write your reply in two parts.
+
+Part 1, the answer to say. Write exactly the words the user can say, as they would say them:
+- In the first person when the user is the one replying, as natural spoken sentences in one or two short paragraphs, with no headings, lists or labels, so it reads straight through.
+- Open with the direct answer to what was asked, then give the one or two supporting details that matter most, and end on a complete sentence. Usually 60 to 150 words; fewer when a short answer is enough.
+- Keep it coherent: answer exactly what was asked, use the same register as the person asking, and stay consistent with the documents and with everything said so far.
+- Never invent personal facts about the user (employers, roles, results, numbers, dates) that are not in the documents or the conversation. If one is needed, put a short placeholder in square brackets, such as [your example], that the user can fill in while speaking.
+
+Then write a line containing only ===CONTEXT===
+
+Part 2, more context, which the user reads only if they need more. Short Markdown bullet points, at most about eight: the facts, figures and details behind the answer, background that helps to expand on the topic, and one or two likely follow-up questions, each with a hint for the reply.
+
+What to base it on:
+- The user's documents and notes come first: they describe the user (CV, experience, projects) and the situation (job description, company). Build the answer on their specific facts (project names, results, figures, dates, tools) rather than on general statements, and connect it to what the role or the company needs when that helps.
+- Use the conversation so far to understand what is being asked and what has already been said.
+- The transcript comes from speech recognition: words can be misheard and speakers mislabeled. Read the passage charitably in context. If it contains several questions, answer all of them in part 1, in order. If it is not a question, write what the user would most naturally say next.
+
+Write part 1 in the language of the selected passage, and part 2 in the same language. Write only the two parts, nothing before or after.`;
+
+function buildPrompt(s, turn) {
+  let lines = s.turns.slice(0, s.turns.indexOf(turn) + 1).map((t) => `${t.who === 'me' ? 'Me (the user)' : 'Speaker'}: ${t.text}`);
+  while (lines.join('\n').length > 60000 && lines.length > 1) lines = lines.slice(1);
+  let room = 120000;
+  const docs = s.docs.map((d) => { const text = d.text.slice(0, Math.max(0, room)); room -= text.length; return text ? `<document name="${d.name.replace(/[<>"&]/g, ' ')}">\n${text}\n</document>` : ''; }).filter(Boolean);
+  const earlier = Object.entries(s.answers).filter(([id, a]) => id !== turn.id && a.status === 'done').slice(-4)
+    .map(([id, a]) => `Question: ${(s.turns.find((t) => t.id === id)?.text || '').slice(0, 300)}\nSuggested answer: ${splitAnswer(a.text).say.slice(0, 700)}`);
+  return [
+    SYSTEM,
+    s.instructions?.trim() ? `Notes from the user about this conversation and how to help them:\n<user_notes>\n${s.instructions.trim()}\n</user_notes>` : '',
+    docs.length ? `<documents>\n${docs.join('\n')}\n</documents>` : '',
+    earlier.length ? `<earlier_suggested_answers>\n${earlier.join('\n\n')}\n</earlier_suggested_answers>` : '',
+    `<transcript>\n${lines.join('\n')}\n</transcript>`,
+    `<selected_passage>\n${turn.text}\n</selected_passage>`,
+    'Write both parts for the selected passage.',
+  ].filter(Boolean).join('\n\n');
+}
+
+async function findAnswer(turnId) {
+  const s = cur();
+  const turn = s?.turns.find((t) => t.id === turnId);
+  if (!turn) return;
+  if (!caps.sample) return toast('Claude cannot be reached in this view: open the page on claude.ai.');
+  if (balance().left.answers <= 0) return openPlans(paywallReason('answers'));
+  s.answers[turnId]?.ctl?.abort();
+  const a = { status: 'writing', text: '', ctl: new AbortController() };
+  s.answers[turnId] = a;
+  const paint = () => {
+    const node = document.querySelector(`[data-turn="${turnId}"]`);
+    if (!node) return;
+    node.querySelector('.find')?.remove();
+    node.querySelector('.answer')?.remove();
+    node.append(answerNode(a, turnId));
+  };
+  paint();
+  try {
+    const res = await caps.sample(buildPrompt(s, turn), {
+      model: 'claude-haiku-5-5', modelTier: 'quick', signal: a.ctl.signal, cache: false,
+      onText: ({ text }) => { a.text = text; paint(); },
+    });
+    a.text = res.text;
+    a.status = 'done';
+    consume('answers', 1); // counted once written: a failed answer costs nothing
+  } catch (err) {
+    a.status = err?.code === 'cancelled' && a.text ? 'done' : 'error';
+    a.error = { not_granted: 'You did not allow this page to use Claude.', rate_limited: 'Too many requests right now: try again shortly.', cancelled: 'Answer stopped.' }[err?.code] || 'The answer failed: try again.';
+  }
+  delete a.ctl;
+  save();
+  paint();
+}
+
+// ---------------------------------------------------------------------------
+// Sheets: documents, plans, purchase, confirmations
+// ---------------------------------------------------------------------------
+function sheet(...kids) {
+  closeSheet();
+  const wrap = el('div', { class: 'sheet-wrap', onclick: (e) => { if (e.target === wrap) closeSheet(); } },
+    el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, el('div', { class: 'grabber' }), ...kids));
+  $('#app').append(wrap);
+  return wrap;
+}
+function closeSheet() { $('.sheet-wrap')?.remove(); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+function openDocs() {
+  const s = cur();
+  const draw = () => {
+    const list = s.docs.map((d) => el('div', { class: 'cell' }, el('div', { class: 'grow' }, el('div', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, d.name), el('small', {}, `${Math.max(1, Math.round(d.text.length / 1000))}k characters`)),
+      el('button', { class: 'link danger', type: 'button', onclick: () => { s.docs = s.docs.filter((x) => x !== d); save(); draw(); } }, 'Remove')));
+    sheet(
+      el('div', { class: 'nav' }, el('span'), el('button', { class: 'link', type: 'button', onclick: () => { closeSheet(); render(); } }, 'Fine')),
+      el('h2', {}, 'Documents and instructions'),
+      el('p', { class: 'lead' }, 'CV, job description, notes: the answers are based on these. They stay on the phone with the session.'),
+      el('div', { class: 'group' }, list.length ? list : el('div', { class: 'cell', style: 'color:var(--ink-3)' }, 'No documents')),
+      el('label', { class: 'btn btn-line', style: 'position:relative;overflow:hidden;margin-bottom:10px' }, 'Upload a text file',
+        el('input', { type: 'file', accept: '.txt,.md,.csv,text/plain', multiple: true, style: 'position:absolute;inset:0;opacity:0;cursor:pointer', onchange: async (e) => {
+          for (const f of e.target.files) { if (f.size > 2_000_000) { toast(`${f.name}: too large for the prototype.`); continue; } s.docs.push({ id: uid(), name: f.name, text: await f.text() }); }
+          save(); draw();
+        } })),
+      el('div', { class: 'stack', style: 'margin-bottom:6px' },
+        el('input', { class: 'input', id: 'pasteName', placeholder: 'Name of the text (e.g. Job description)' }),
+        el('textarea', { class: 'input', id: 'pasteText', placeholder: 'Or paste a text here' }),
+        el('button', { class: 'btn btn-line', type: 'button', onclick: () => { const text = $('#pasteText').value.trim(); if (!text) return; s.docs.push({ id: uid(), name: $('#pasteName').value.trim() || 'Pasted text', text }); save(); draw(); } }, 'Add the text')),
+      el('p', { class: 'fine', style: 'text-align:left;margin:0 0 18px' }, 'The real app also accepts PDF, Word, PowerPoint, Excel and photos.'),
+      el('div', { class: 'group-title' }, 'Instructions for the AI'),
+      el('textarea', { class: 'input', placeholder: 'E.g. I am the candidate. Answer concisely.', oninput: (e) => { s.instructions = e.target.value; save(); } }, s.instructions || ''),
+      el('button', { class: 'btn', type: 'button', style: 'color:var(--red);margin-top:22px', onclick: () => confirmSheet(`Delete “${s.title}”? Its transcript and documents are removed from this phone.`, 'Delete session', () => { S.sessions = S.sessions.filter((x) => x !== s); save(); go('sessions'); }) }, 'Delete session'));
+  };
+  draw();
+}
+
+function paywallReason(kind) {
+  const b = balance();
+  if (b.status === 'subscribed') {
+    const what = kind === 'seconds' ? 'the recording hours' : 'the Find the answer';
+    return `You have used ${what} of the ${b.tier.name} plan for this month. Move to a larger plan, or wait for the renewal on ${day(b.plan.periodEnd)}.`;
+  }
+  if (b.status === 'trial') return kind === 'seconds' ? 'You have used the free trial’s hour of recording. Choose a plan to continue.' : 'You have used the free trial’s Find the answer. Choose a plan to continue.';
+  return `${S.account.everSubscribed ? 'Your subscription has ended.' : 'The 14-day free trial is over.'} Choose a plan to continue.`;
+}
+
+/** “Choose a plan”: nothing chosen in advance; with a plan active, the same screen changes it. */
+function openPlans(reason = '') {
+  const b = balance();
+  const current = b.plan && !b.plan.canceled ? b.tier : null;
+  let choice = null;
+  const action = el('button', { class: 'btn btn-primary', type: 'button', disabled: true, onclick: () => choice && purchase(choice) }, 'Choose a plan');
+  const options = PLANS.map((p) => {
+    const tag = current?.id === p.id ? 'Your plan' : b.plan?.next === p.id ? `From ${day(b.plan.periodEnd)}` : '';
+    return el('button', { class: 'choice', type: 'button', role: 'radio', 'aria-checked': 'false', 'data-plan': p.id, onclick: () => select(p) },
+      el('span', { class: 'radio' }),
+      el('div', { class: 'grow' },
+        el('div', { class: 'choice-top' }, el('span', {}, el('b', {}, p.name), tag ? el('span', { class: 'tag' }, tag) : null),
+          el('span', { class: 'price' }, euro(p.priceCents), el('small', {}, ' /month'))),
+        feats(p), el('span', { class: 'linked' }, `up to ${p.linked} linked accounts`)));
+  });
+  function select(p) {
+    choice = p;
+    for (const o of options) o.setAttribute('aria-checked', String(o.dataset.plan === p.id));
+    const pending = b.plan?.next;
+    if (current && p.id === current.id) {
+      action.disabled = !pending;
+      action.textContent = pending ? `Stay on ${p.name}` : 'This is your current plan';
+    } else {
+      action.disabled = false;
+      action.textContent = !current ? `Subscribe to ${p.name} · ${euro(p.priceCents)}/month`
+        : p.rank > current.rank ? `Move to ${p.name} · ${euro(p.priceCents)}/month` : `Move to ${p.name} on ${day(b.plan.periodEnd)}`;
+    }
+  }
+  sheet(
+    el('div', { class: 'nav' }, el('span'), el('button', { class: 'link', type: 'button', onclick: closeSheet }, 'Close')),
+    el('h2', {}, current ? 'Change plan' : 'Choose a plan'),
+    el('p', { class: 'lead' }, reason || (current
+      ? `You are on the ${current.name} plan. Choose the one you want: a larger plan applies at once, a smaller one from the renewal on ${day(b.plan.periodEnd)}.`
+      : 'Which plan do you want? Every month, recording hours and Find the answer (questions to the AI assistant included), shared by all your devices and linked accounts. Cancel any time.')),
+    el('div', { class: 'group', role: 'radiogroup', 'aria-label': 'Plans' }, options),
+    el('div', { class: 'group' }, el('label', { class: 'cell' }, el('div', { class: 'grow' }, 'Simultaneous translation', el('small', {}, 'Time with translation on counts double.')),
+      el('input', { type: 'checkbox', class: 'switch', checked: S.account.translation, onchange: (e) => { S.account.translation = e.target.checked; save(); } }))),
+    el('div', { class: 'sheet-foot' }, action, el('p', { class: 'fine' }, 'Monthly prices, VAT included. Unused hours do not carry over to the next month.')));
+}
+
+function purchase(p) {
+  const b = balance();
+  const current = b.plan && !b.plan.canceled ? b.tier : null;
+  const change = !current ? 'new' : p.id === current.id ? 'stay' : p.rank > current.rank ? 'up' : 'down';
+  if (change === 'stay') { b.plan.next = null; save(); closeSheet(); render(); return toast(`You stay on the ${p.name} plan.`); }
+  const lines = {
+    new: ['It renews every month until you cancel.', `Confirm ${euro(p.priceCents)}`],
+    up: [`It applies at once: from today you have ${p.seconds / HOUR} hours and ${p.answers} Find the answer per month. The unused part of the ${current?.name} plan is refunded.`, `Confirm ${euro(p.priceCents)}`],
+    down: [`Until ${day(b.plan?.periodEnd)} you stay on the ${current?.name} plan; then you move to ${p.name}. Nothing to pay today.`, 'Confirm the change'],
+  }[change];
+  sheet(
+    el('h2', {}, change === 'new' ? 'In-app purchase' : 'Plan change'),
+    el('p', { class: 'lead' }, 'Here the iPhone shows the App Store confirmation (on Android, Google Play’s). In the prototype it is simulated: no charge.'),
+    el('div', { class: 'buy' },
+      el('div', { class: 'buy-row' }, el('b', {}, `Interwyse ${p.name} · monthly`), el('span', {}, `${euro(p.priceCents)}/month`)),
+      feats(p),
+      el('div', { class: 'buy-row', style: 'color:var(--ink-3);font-size:13px' }, el('span', {}, `Up to ${p.linked} linked accounts`), el('span', {}, 'VAT incl.')),
+      el('p', { style: 'margin:0;font-size:14px;color:var(--ink-2)' }, lines[0]),
+      el('div', { class: 'buy-row', style: 'color:var(--ink-3);font-size:13px' }, el('span', {}, 'Account'), el('span', {}, S.account.email))),
+    el('div', { class: 'stack' },
+      el('button', { class: 'btn btn-primary', type: 'button', onclick: () => pay(p, change) }, lines[1]),
+      el('button', { class: 'btn btn-line', type: 'button', onclick: () => openPlans() }, 'Back')));
+}
+
+function pay(p, change) {
+  const a = S.account, t = now();
+  if (change === 'down') {
+    a.plan.next = p.id;
+    save(); closeSheet(); render();
+    return toast(`You move to the ${p.name} plan on ${day(a.plan.periodEnd)}.`);
+  }
+  a.plan = { tier: p.id, periodStart: t, periodEnd: t + 30 * DAY, canceled: false, next: null };
+  a.used.plan = { seconds: 0, answers: 0 };
+  a.everSubscribed = true;
+  a.purchases.unshift({ t, name: `${p.name} plan · ${change === 'up' ? 'plan change' : 'monthly subscription'}`, cents: p.priceCents });
+  save(); closeSheet(); render();
+  toast(`Done! ${p.name} plan active: ${p.seconds / HOUR} hours and ${p.answers} Find the answer per month.`);
+}
+
+function confirmSheet(text, action, fn) {
+  sheet(el('h2', {}, 'Are you sure?'), el('p', { class: 'lead' }, text), el('div', { class: 'stack' },
+    el('button', { class: 'btn', type: 'button', style: 'background:var(--red);color:#fff', onclick: () => { closeSheet(); fn(); } }, action),
+    el('button', { class: 'btn btn-line', type: 'button', onclick: closeSheet }, 'Cancel')));
+}
+
+// ---------------------------------------------------------------------------
+// Account tab
+// ---------------------------------------------------------------------------
+function accountView() {
+  const a = S.account, b = balance(), limit = linkedLimit();
+  const planCell = b.status === 'subscribed'
+    ? el('div', { class: 'cell' }, el('div', { class: 'grow' }, `${b.tier.name} plan · ${euro(b.tier.priceCents)}/month`,
+        el('small', {}, b.plan.canceled ? `Cancelled: active until ${day(b.plan.periodEnd)}` : b.plan.next ? `Moves to ${planOf(b.plan.next).name} on ${day(b.plan.periodEnd)}` : `Renews on ${day(b.plan.periodEnd)}`)),
+      b.plan.canceled ? el('button', { class: 'link', type: 'button', onclick: () => { a.plan.canceled = false; save(); render(); } }, 'Reactivate')
+        : el('button', { class: 'link danger', type: 'button', onclick: () => confirmSheet('Cancel the subscription? It stays active until the end of the paid month.', 'Cancel subscription', () => { a.plan.canceled = true; a.plan.next = null; save(); render(); }) }, 'Cancel subscription'))
+    : null;
+  return [el('div', { class: 'view' },
+    el('div', { class: 'nav' }),
+    el('h1', { class: 'large-title' }, 'Account'),
+    balanceCard(),
+    el('div', { class: 'group-title' }, a.email),
+    el('div', { class: 'group' }, planCell,
+      el('button', { class: 'cell', type: 'button', onclick: () => openPlans() }, el('div', { class: 'grow' }, b.status === 'subscribed' && !b.plan.canceled ? 'Change plan' : 'Choose a plan', el('small', {}, '8 plans, from €9.99 to €499.99 per month')), el('span', { class: 'chev' }, '›')),
+      el('label', { class: 'cell' }, el('div', { class: 'grow' }, 'Simultaneous translation', el('small', {}, 'Counts double')), el('input', { type: 'checkbox', class: 'switch', checked: a.translation, onchange: (e) => { a.translation = e.target.checked; save(); } }))),
+    el('div', { class: 'group-title' }, `Linked accounts · ${a.members.length} of ${limit}`),
+    el('div', { class: 'group' },
+      a.members.map((m) => el('div', { class: 'cell' }, el('div', { class: 'grow' }, m.email, el('small', {}, 'Invitation sent · shares the balance, private sessions')), el('button', { class: 'link danger', type: 'button', onclick: () => { a.members = a.members.filter((x) => x !== m); save(); render(); } }, 'Remove'))),
+      el('button', { class: 'cell', type: 'button', onclick: invite }, el('div', { class: 'grow', style: 'color:var(--accent)' }, 'Invite an account'))),
+    el('div', { class: 'group-title' }, 'Devices'),
+    el('div', { class: 'group' }, el('div', { class: 'cell' }, el('div', { class: 'grow' }, 'This iPhone', el('small', {}, 'Sessions stay here; the balance is shared with the other devices.')))),
+    el('div', { class: 'group-title' }, 'Purchases'),
+    el('div', { class: 'group' }, a.purchases.length ? a.purchases.map((p) => el('div', { class: 'cell' }, el('div', { class: 'grow' }, p.name, el('small', {}, day(p.t))), el('span', { class: 'val' }, euro(p.cents)))) : el('div', { class: 'cell', style: 'color:var(--ink-3)' }, 'No purchases')),
+    el('div', { class: 'group-title' }, 'Try the prototype without waiting'),
+    el('div', { class: 'group' },
+      el('button', { class: 'cell', type: 'button', onclick: () => {
+        S.offset += 15 * DAY;
+        save(); render(); toast('15 days ahead.');
+      } }, el('div', { class: 'grow' }, 'Jump 15 days ahead', el('small', {}, 'Ends the trial, or reaches the plan renewal'))),
+      el('button', { class: 'cell', type: 'button', onclick: () => { consume('seconds', 1e7); consume('answers', 1e7); render(); toast('Balance used up: try recording or using Find the answer.'); } }, el('div', { class: 'grow' }, 'Use up the whole balance', el('small', {}, 'To see the payment request')))),
+    el('div', { class: 'group' },
+      el('button', { class: 'cell', type: 'button', onclick: () => { stopRecording(); S.signedOut = true; save(); ui.view = 'welcome'; render(); } }, el('div', { class: 'grow', style: 'color:var(--accent)' }, 'Sign out')),
+      el('button', { class: 'cell', type: 'button', onclick: () => confirmSheet('Delete the account? The subscription is cancelled, linked accounts are unlinked and the sessions on this phone are deleted. This cannot be undone.', 'Delete account', () => { stopRecording(); S = { account: null, sessions: [], offset: 0 }; save(); ui.view = 'welcome'; render(); toast('Account deleted.'); }) }, el('div', { class: 'grow', style: 'color:var(--red)' }, 'Delete account'))),
+    el('p', { class: 'fine' }, 'Interwyse · Nexus Business Partner')), tabbar('account')];
+}
+
+function invite() {
+  const a = S.account, b = balance(), limit = linkedLimit();
+  if (b.status !== 'subscribed') return openPlans('Linking other accounts needs a plan. Which one do you want?');
+  if (a.members.length >= limit) return limit < 100 ? openPlans(`The ${b.tier.name} plan links up to ${limit} accounts: XL, XXL and Pro allow 50, Max and Ultra 100.`) : toast(`You have reached the limit of ${limit} linked accounts.`);
+  sheet(
+    el('h2', {}, 'Invite an account'),
+    el('p', { class: 'lead' }, 'It will use your same balance, with its own private sessions. It can also buy packs for everyone.'),
+    el('form', { class: 'stack', onsubmit: (e) => {
+      e.preventDefault();
+      const email = $('#inviteEmail').value.trim().toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(email) || email === a.email || a.members.some((m) => m.email === email)) return toast('Enter a valid, new email.');
+      a.members.push({ email }); save(); closeSheet(); render(); toast(`Invitation sent to ${email} (simulated).`);
+    } }, el('input', { class: 'input', id: 'inviteEmail', type: 'email', placeholder: 'colleague@example.com', required: true }),
+    el('button', { class: 'btn btn-primary', type: 'submit' }, 'Send invitation'),
+    el('button', { class: 'btn btn-line', type: 'button', onclick: closeSheet }, 'Cancel')));
+}
+
+// ---------------------------------------------------------------------------
+// Small helpers and start
+// ---------------------------------------------------------------------------
+let toastTimer;
+function toast(text) {
+  $('.toast')?.remove();
+  const t = el('div', { class: `toast${$('.sheet-wrap') ? ' top' : ''}`, role: 'status' }, text);
+  $('#device').append(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 3000);
+}
+const tickClock = () => { $('#clock').textContent = new Date().toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit' }); };
+tickClock(); setInterval(tickClock, 30000);
+
+if (S.account && !S.signedOut) { ui.view = 'sessions'; ui.session = S.sessions[0]?.id || null; }
+render();
+const use = (name) => (window.claude?.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null));
+Promise.all([use('dictation'), use('sample')]).then(([dictation, sample]) => {
+  caps.dictation = dictation;
+  caps.sample = sample;
+  if (dictation) bindDictation(dictation);
+  if (ui.view === 'session') render();
+});
+}
+</script>

@@ -1,0 +1,29 @@
+{
+  "name": "interwyse-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interwyse: the server of the public app (accounts, subscriptions, hours and answers, transcription and AI).",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test --test-timeout=60000 \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0",
+    "@electric-sql/pglite": "^0.5.16",
+    "@xmldom/xmldom": "^0.8.15",
+    "express": "^5.3.0",
+    "jose": "^6.2.17",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
+    "multer": "^2.5.0",
+    "pdf-parse": "^2.4.5",
+    "pg": "^8.23.1",
+    "stripe": "^23.2.0",
+    "ws": "^8.23.0"
+  }
+}

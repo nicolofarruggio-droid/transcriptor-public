@@ -29,6 +29,7 @@ Author: **Nicolò Farruggio** ([LinkedIn](https://www.linkedin.com/in/nicol%C3%B
 - [Run it for real](#run-it-for-real)
 - [Privacy](#privacy)
 - [Testing](#testing)
+- [Interwyse: from tool to product](#interwyse-from-tool-to-product)
 - [Architecture in detail](#architecture-in-detail)
 - [Design decisions](#design-decisions)
 - [Known limitations and roadmap](#known-limitations-and-roadmap)
@@ -98,6 +99,7 @@ Transcriptor keeps a speaker-labelled transcript of the conversation, gives a **
 - **Audio setups**: in person (microphone), a call on speakers (microphone without echo cancellation), or a call on headphones (microphone mixed with the call tab's audio, or with system audio on Windows).
 - **claude.ai version** ([`claude-ai/transcriptor.html`](claude-ai/transcriptor.html)): a single-file build that runs as a Claude artifact, using Claude's dictation and the user's Claude plan, with no API keys.
 - **Offline demo** (`npm run demo`) and a **static browser demo** (GitHub Pages), both replaying a scripted meeting.
+- **Interwyse, the product version** ([`interwyse/`](interwyse/README.md)): a multi-user server with passwordless sign-in (email code, Google, Apple), a free trial limited to one per device, subscriptions and packs metered on the server, Stripe payments, linked accounts and its own web client, plus a phone prototype that runs inside claude.ai ([`claude-ai/interwyse.html`](claude-ai/interwyse.html)).
 
 The user interface is in English. Suggested replies are written in the language of the conversation.
 
@@ -207,14 +209,33 @@ What the code does with audio and data:
 npm run lint       # ESLint (eslint.config.js): recommended rules, per-runtime globals
 npm test           # unit and integration tests (node:test), including the offline demo
 npm run test:e2e   # end-to-end tests in Chromium (Playwright), including both demos
+cd interwyse && npm ci && npm test   # Interwyse: accounts, billing, live channel, web app
 ```
 
 For local end-to-end runs, install the browser once with `npx playwright install chromium`. No API keys or network access are needed for any of the tests.
 
 - **Unit and integration tests** (`test/unit/`, Node's built-in test runner): transcript assembly, both STT adapters, BM25 retrieval, document extraction (generated PDF, XLSX and PPTX files and a DOCX fixture), the Markdown renderer, browser speech handling, voice matching, and the HTTP and WebSocket API against a real server instance. External services are replaced at the network boundary by local stand-ins (`test/helpers/mocks.js`): WebSocket servers that speak the Soniox and Deepgram protocols, and an HTTP server that answers like the Anthropic Messages API, including streaming. The real `ws` clients and the real Anthropic SDK are exercised. The demo tests start `npm run demo` as a child process and drive the whole meeting over HTTP and WebSocket, and check that the GitHub Pages build contains every module it imports.
-- **End-to-end tests** (`test/e2e/`): the Playwright library driven from `node:test`, with Chromium's fake microphone and the real server. They cover a full session (recording, speakers, Find the answer, export), pause and resume, translation, subtitles, the assistant chat, diagrams, *Transcription only* (scripted browser speech recognition, headphone mixing, voices), folders and drag and drop, the claude.ai version against a stand-in for the artifact runtime, and both demos from Start to the summary.
-- **CI** (GitHub Actions, [`.github/workflows/tests.yml`](.github/workflows/tests.yml)): on every push and pull request, lint and unit tests on Node 22 and 24, and the end-to-end suite on Node 22 with Chromium. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds and publishes the static demo.
+- **End-to-end tests** (`test/e2e/`): the Playwright library driven from `node:test`, with Chromium's fake microphone and the real server. They cover a full session (recording, speakers, Find the answer, export), pause and resume, translation, subtitles, the assistant chat, diagrams, *Transcription only* (scripted browser speech recognition, headphone mixing, voices), folders and drag and drop, the claude.ai version and the Interwyse phone prototype against a stand-in for the artifact runtime, and both demos from Start to the summary.
+- **Interwyse** (`interwyse/test/`): 46 tests against a real in-memory PostgreSQL (PGlite) with local stand-ins for Soniox, Anthropic, Stripe, Google, Apple and DeviceCheck: sign-in, the trial and the one-trial-per-device rule, plan and pack accounting (including concurrent use and repeated webhooks), linked accounts, the live channel and the web app in Chromium.
+- **CI** (GitHub Actions, [`.github/workflows/tests.yml`](.github/workflows/tests.yml)): on every push and pull request, lint and unit tests on Node 22 and 24, the end-to-end suite on Node 22 with Chromium, and the Interwyse suite. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds and publishes the static demo.
 - **Screenshots**: `npm run screenshots` regenerates the images and the GIF in `docs/screenshots/` from the demo, with Playwright (needs `ffmpeg` for the GIF).
+
+## Interwyse: from tool to product
+
+[`interwyse/`](interwyse/README.md) is the step from a personal tool to a product people pay for. The same live transcription and *Find the answer* run behind a multi-user server, and everything a public app needs around them is built and tested:
+
+- **Accounts without passwords**: a 6-digit code by email, Sign in with Google and Sign in with Apple (ID tokens verified against the providers' public keys), several devices per account.
+- **A business model in code**: a 14-day free trial without a card, a monthly plan, extra packs of hours and answers valid for 12 months, and an optional simultaneous translation that counts double. Usage is metered on the server in transactions, in a fixed order (trial, then the month's plan, then the pack that expires first), and a test recomputes the worst-case gross margin of every product whenever a price changes.
+- **Abuse resistance**: one free trial per device (a keyed hash of the device identifier, plus Apple DeviceCheck on Apple devices), rate-limited codes, idempotent payment webhooks.
+- **Payments and teams**: Stripe Checkout, the customer portal and verified webhooks; linked accounts that share the owner's balance while keeping their sessions private.
+- **The client**: a web app that keeps sessions on the device, and a phone prototype for claude.ai ([`claude-ai/interwyse.html`](claude-ai/interwyse.html)) to try the flows (sign-in, a sample interview, dictation, answers, plans and simulated in-app purchases).
+
+```bash
+cd interwyse && npm ci
+AUTH_SECRET=a-long-random-local-secret DEV_SHOW_CODES=1 HOST=127.0.0.1 npm start   # http://localhost:8080
+```
+
+Without Soniox and Anthropic keys you can sign in, create sessions and see the trial and the paywall; recording and answers need the keys. On macOS, [`Start Interwyse.command`](Start%20Interwyse.command) does the same with a double click and reuses the keys saved in Transcriptor.
 
 ## Architecture in detail
 
@@ -317,7 +338,8 @@ server/            Node server: REST API, WebSocket, live sessions, storage
   stt/             Soniox and Deepgram streaming clients (same interface)
   voices.js        local speaker recognition for "Transcription only"
 public/            browser UI (ES modules, no build step), audio capture, browser speech recognition, subtitles
-claude-ai/         single-file version that runs as a claude.ai artifact
+claude-ai/         single-file versions that run as claude.ai artifacts: Transcriptor and the Interwyse phone prototype
+interwyse/         Interwyse, the product version: multi-user server (accounts, trial, plans, Stripe, teams), web app, tests
 demo/              offline demo: the scripted meeting, the provider stand-ins, the in-browser backend
 scripts/           GitHub Pages build and README screenshots
 docs/screenshots/  images and GIF used in this README
@@ -327,7 +349,7 @@ test/
   helpers/         local stand-ins for Soniox, Deepgram, the Anthropic API and the claude.ai runtime
 .devcontainer/     GitHub Codespaces / Dev Containers setup (starts the demo)
 .github/workflows/ CI (lint, unit and end-to-end tests) and the GitHub Pages deployment
-Start Transcriptor.command   macOS double-click launcher
+Start Transcriptor.command   macOS double-click launcher (Start Interwyse.command for Interwyse)
 ```
 
 ## Author
