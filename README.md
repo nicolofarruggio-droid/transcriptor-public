@@ -305,7 +305,7 @@ The browser code is plain JavaScript, served as ES modules with no build step, f
 ## Design decisions
 
 - **Local server instead of a hosted service.** Keys, transcripts and documents are stored only on the user's machine (what is sent to the external APIs is listed under [Privacy](#privacy)), and there are no accounts to manage. The cost is that the security model rests on the loopback binding and the Host/Origin checks described above.
-- **No build step.** The browser code is served as written, so there is no toolchain to install or keep up to date. The cost is visible in `public/app.js` (see [Known limitations](#known-limitations)).
+- **No build step.** The browser code is served as written, so there is no toolchain to install or keep up to date. The cost is visible in `public/app.js` (see [Known limitations and roadmap](#known-limitations-and-roadmap)).
 - **One adapter interface for speech-to-text.** The transcript logic depends only on provider-neutral tokens, so it is tested without a provider, and adding a provider means writing one adapter. Soniox is preferred when both keys are set because it supports strict multi-language hints together with diarization.
 - **Full documents when they fit, BM25 when they do not.** Sending whole documents gives the model complete context and a cacheable prefix. For larger sets, BM25 needs no embedding model or vector store, is deterministic and runs offline; it matches words, not meanings.
 - **Two-step Find the answer.** A fast model extracts the question in about a second and the user confirms it, so the larger model is called once, for the right question.
